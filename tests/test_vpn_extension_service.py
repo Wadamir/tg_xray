@@ -149,6 +149,33 @@ class VPNExtensionServiceTests(unittest.IsolatedAsyncioTestCase):
         self.xui.extend_client.assert_not_awaited()
         self.assertEqual(approval.expires_at, self.now + timedelta(hours=72))
 
+    async def test_approve_rejects_traffic_limit_before_extension(self):
+        live_expiry_ms = int(
+            (self.now + timedelta(hours=48)).timestamp() * 1000
+        )
+        self.xui.get_client_state = AsyncMock(
+            return_value={
+                "expiryTime": live_expiry_ms,
+                "enable": False,
+                "totalGB": 100,
+                "up": 60,
+                "down": 40,
+            }
+        )
+        self.xui.extend_client = AsyncMock()
+        service = VPNExtensionService(
+            self.repo,
+            self.xui,
+            allowed_hours=(24, 168),
+            clock=lambda: self.now,
+        )
+
+        with self.assertRaises(XUIServiceError):
+            await service.approve(20, 24, 999)
+
+        self.xui.extend_client.assert_not_awaited()
+        self.assertEqual(self.repo.request["status"], "pending")
+
     async def test_approve_rejects_disabled_client_after_extension(self):
         live_expiry_ms = int(
             (self.now + timedelta(hours=48)).timestamp() * 1000

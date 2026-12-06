@@ -307,6 +307,8 @@ class XUIService:
         duration_days: int,
         remaining_ms: int | None = None,
         total_gb: int = 0,
+        used_up: int = 0,
+        used_down: int = 0,
     ) -> dict:
         session = await self._get_session()
         await self._discover_base_path(session)
@@ -339,6 +341,8 @@ class XUIService:
                 username,
             ),
             total_gb=total_gb,
+            used_up=used_up,
+            used_down=used_down,
         )
         if self.free_group:
             await self._add_client_to_group(
@@ -1048,6 +1052,8 @@ class XUIService:
         expiry_time_ms: int,
         comment: str,
         total_gb: int = 0,
+        used_up: int = 0,
+        used_down: int = 0,
     ) -> None:
         protocol = inbound.get("protocol", "").lower()
         if protocol == "vless":
@@ -1056,6 +1062,8 @@ class XUIService:
                 "email": email,
                 "limitIp": self.limit_hwid or 0,
                 "totalGB": max(int(total_gb or 0), 0),
+                "up": max(int(used_up or 0), 0),
+                "down": max(int(used_down or 0), 0),
                 "enable": True,
                 "flow": "xtls-rprx-vision",
                 "tgId": telegram_id,
@@ -1069,6 +1077,8 @@ class XUIService:
                 "email": email,
                 "limitIp": self.limit_hwid or 0,
                 "totalGB": max(int(total_gb or 0), 0),
+                "up": max(int(used_up or 0), 0),
+                "down": max(int(used_down or 0), 0),
                 "enable": True,
                 "tgId": telegram_id,
                 "expiryTime": expiry_time_ms,
@@ -1081,6 +1091,8 @@ class XUIService:
                 "email": email,
                 "limitIp": self.limit_hwid or 0,
                 "totalGB": max(int(total_gb or 0), 0),
+                "up": max(int(used_up or 0), 0),
+                "down": max(int(used_down or 0), 0),
                 "enable": True,
                 "tgId": telegram_id,
                 "expiryTime": expiry_time_ms,

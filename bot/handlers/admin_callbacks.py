@@ -434,6 +434,14 @@ async def handle_vpn_reissue_approve(
             total_gb = max(int(raw_limit or 0), 0)
         except (TypeError, ValueError):
             total_gb = 0
+        try:
+            used_up = max(int(old_client.get("up", 0) or 0), 0)
+        except (TypeError, ValueError):
+            used_up = 0
+        try:
+            used_down = max(int(old_client.get("down", 0) or 0), 0)
+        except (TypeError, ValueError):
+            used_down = 0
         new_registration = await xui_service.create_registration(
             telegram_id=request["telegram_id"],
             first_name=owner["first_name"],
@@ -445,6 +453,8 @@ async def handle_vpn_reissue_approve(
             duration_days=settings.vpn_duration_days,
             remaining_ms=remaining_ms,
             total_gb=total_gb,
+            used_up=used_up,
+            used_down=used_down,
         )
         old_key_warning = ""
         try:

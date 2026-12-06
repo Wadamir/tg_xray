@@ -6,6 +6,45 @@ from bot.services.xui import XUIService
 
 
 class XUIClientCacheTests(unittest.IsolatedAsyncioTestCase):
+    async def test_add_client_preserves_traffic_usage_and_limit(self):
+        class FakeResponse:
+            status = 200
+
+            async def text(self):
+                return '{"success": true}'
+
+        class FakePostContext:
+            async def __aenter__(self):
+                return FakeResponse()
+
+            async def __aexit__(self, exc_type, exc, tb):
+                return False
+
+        session = MagicMock()
+        session.post.return_value = FakePostContext()
+        xui = XUIService(
+            panel_url="https://127.0.0.1:8443/panel/",
+            api_token="test",
+        )
+
+        await xui._add_client(
+            session,
+            {"id": 1, "protocol": "vless"},
+            "new-client",
+            "tg_123_new",
+            123,
+            2000000000000,
+            "test",
+            total_gb=100,
+            used_up=60,
+            used_down=40,
+        )
+
+        client_payload = session.post.call_args.kwargs["json"]["client"]
+        self.assertEqual(client_payload["totalGB"], 100)
+        self.assertEqual(client_payload["up"], 60)
+        self.assertEqual(client_payload["down"], 40)
+
     async def test_session_is_reused_and_closed(self):
         xui = XUIService(
             panel_url="https://127.0.0.1:8443/panel/",

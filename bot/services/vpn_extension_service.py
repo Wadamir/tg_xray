@@ -375,6 +375,23 @@ class VPNExtensionService:
             self.user_repository.release_extension_request(request_id)
             raise MissingVPNClient
 
+        try:
+            total_gb = int(client.get("totalGB", client.get("total", 0)) or 0)
+        except (TypeError, ValueError):
+            total_gb = 0
+        try:
+            used_bytes = (
+                int(client.get("up", 0) or 0)
+                + int(client.get("down", 0) or 0)
+            )
+        except (TypeError, ValueError):
+            used_bytes = 0
+        if total_gb > 0 and used_bytes >= total_gb:
+            self.user_repository.release_extension_request(request_id)
+            raise XUIServiceError(
+                "VPN traffic limit is reached; extension does not bypass suspension"
+            )
+
         live_expiry_ms = int(client.get("expiryTime", 0) or 0)
         live_expiry = (
             datetime.fromtimestamp(live_expiry_ms / 1000, timezone.utc)
