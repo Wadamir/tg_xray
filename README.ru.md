@@ -224,7 +224,7 @@ XUI_EXPAND_4=720
 | `XUI_ACCESS_URL` | Полный URL панели, включая Web Base Path |
 | `XUI_API_TOKEN` | Bearer API Token 3X-UI |
 | `XUI_USERNAME` | Логин для fallback-аутентификации |
-| `XUI_PWD` | Пароль для fallback-аутентификации |
+| `XUI_PASSWORD` | Пароль для fallback-аутентификации |
 | `XUI_INBOUND_ID` | Номер inbound; необязателен при одном inbound |
 | `XUI_FREE_GROUP` | Имя группы для новых бесплатных клиентов |
 | `XUI_PAID_GROUP` | Зарезервированная платная группа |

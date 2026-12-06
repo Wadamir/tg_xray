@@ -225,7 +225,7 @@ The settings module converts `XUI_EXPAND_*` into an `allowed_hours` tuple and
 | `XUI_ACCESS_URL` | Complete panel URL, including the Web Base Path |
 | `XUI_API_TOKEN` | 3X-UI Bearer API Token |
 | `XUI_USERNAME` | Login used for fallback authentication |
-| `XUI_PWD` | Password used for fallback authentication |
+| `XUI_PASSWORD` | Password used for fallback authentication |
 | `XUI_INBOUND_ID` | Optional numeric inbound ID |
 | `XUI_FREE_GROUP` | Client group for free users |
 | `XUI_PAID_GROUP` | Reserved paid-user group |

@@ -23,7 +23,10 @@ class Settings(BaseSettings):
     xui_access_url: str
     xui_api_token: str | None = None
     xui_username: str | None = None
-    xui_pwd: str | None = None
+    xui_password: str | None = Field(
+        default=None,
+        alias="XUI_PASSWORD",
+    )
     xui_inbound_id: int | None = None
     xui_free_group: str = ""
     xui_paid_group: str = ""
@@ -92,7 +95,10 @@ class Settings(BaseSettings):
             )
         token = values.get("xui_api_token")
         username = values.get("xui_username")
-        password = values.get("xui_pwd")
+        password = (
+            values.get("XUI_PASSWORD")
+            or values.get("xui_password")
+        )
 
         def _configured(value):
             if value is None:

@@ -535,7 +535,7 @@ class XUIService:
                             forbidden = True
                             continue
                         raise XUIServiceError(
-                            "Could not log in to 3X-UI: invalid XUI_USERNAME or XUI_PWD "
+                            "Could not log in to 3X-UI: invalid XUI_USERNAME or XUI_PASSWORD "
                             "or an account authentication rule."
                         )
                     if response.status != 200:
@@ -590,7 +590,7 @@ class XUIService:
 
             raise XUIServiceError(
                 "Could not log in to 3X-UI: the panel returned success=false "
-                "with no error message. Verify exact XUI_USERNAME and XUI_PWD "
+                "with no error message. Verify exact XUI_USERNAME and XUI_PASSWORD "
                 "(including special characters), and that the account is not "
                 "locked or protected by 2FA."
             )

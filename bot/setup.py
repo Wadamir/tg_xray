@@ -35,7 +35,7 @@ def setup_bot() -> tuple[Bot, Dispatcher]:
         host_header=settings.xui_panel_host_header,
         api_token=settings.xui_api_token,
         username=settings.xui_username,
-        password=settings.xui_pwd,
+        password=settings.xui_password,
         inbound_id=settings.xui_inbound_id,
         free_group=settings.xui_free_group,
         paid_group=settings.xui_paid_group,
