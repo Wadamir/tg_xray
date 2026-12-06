@@ -409,19 +409,9 @@ async def handle_vpn_reissue_approve(
             remaining_ms=remaining_ms,
             total_gb=total_gb,
         )
-        if old_email:
-            try:
-                await xui_service.delete_client(old_email)
-            except (XUIServiceError, aiohttp.ClientError, TimeoutError):
-                logger.exception(
-                    "Could not delete old 3X-UI client during reissue; "
-                    "continuing with new client: request_id=%s old_email=%s",
-                    request_id,
-                    old_email,
-                )
-        user_repository.mark_registration_deleted(registration["id"])
         try:
-            saved = user_repository.save_vpn_registration(
+            saved = user_repository.replace_vpn_registration(
+                old_registration_id=registration["id"],
                 telegram_id=request["telegram_id"],
                 xui_inbound_id=new_registration["xui_inbound_id"],
                 xui_client_id=new_registration["xui_client_id"],
@@ -432,7 +422,7 @@ async def handle_vpn_reissue_approve(
             )
         except sqlite3.Error:
             logger.exception(
-                "Could not save reissued VPN registration; removing orphan "
+                "Could not replace reissued VPN registration; removing new "
                 "3X-UI client: request_id=%s",
                 request_id,
             )
@@ -452,6 +442,16 @@ async def handle_vpn_reissue_approve(
                 show_alert=True,
             )
             return
+        if old_email:
+            try:
+                await xui_service.delete_client(old_email)
+            except (XUIServiceError, aiohttp.ClientError, TimeoutError):
+                logger.exception(
+                    "Could not delete old 3X-UI client during reissue; "
+                    "continuing with new client: request_id=%s old_email=%s",
+                    request_id,
+                    old_email,
+                )
         handled_at = now.strftime("%Y-%m-%d %H:%M:%S UTC")
         if user_repository.handle_reissue_request(
             request_id,

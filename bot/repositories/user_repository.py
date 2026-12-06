@@ -1,3 +1,5 @@
+import sqlite3
+
 from bot.db.db import Database
 from bot.config.settings import settings
 
@@ -133,6 +135,59 @@ class UserRepository:
             row = connection.execute(
                 "SELECT * FROM vpn_registrations WHERE id = ?",
                 (cursor.lastrowid,),
+            ).fetchone()
+        return dict(row)
+
+    def replace_vpn_registration(
+        self,
+        old_registration_id: int,
+        telegram_id: int,
+        xui_inbound_id: int,
+        xui_client_id: str,
+        qr_payload: str,
+        qr_image_path: str,
+        issued_at: str,
+        expires_at: str,
+    ) -> dict:
+        with self.database._connect() as connection:
+            cursor = connection.execute(
+                """
+                INSERT INTO vpn_registrations (
+                    telegram_id,
+                    xui_inbound_id,
+                    xui_client_id,
+                    qr_payload,
+                    qr_image_path,
+                    issued_at,
+                    expires_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    telegram_id,
+                    xui_inbound_id,
+                    xui_client_id,
+                    qr_payload,
+                    qr_image_path,
+                    issued_at,
+                    expires_at,
+                ),
+            )
+            new_registration_id = cursor.lastrowid
+            old_update = connection.execute(
+                """
+                UPDATE vpn_registrations
+                SET deleted_from_xui = 1
+                WHERE id = ? AND deleted_from_xui = 0
+                """,
+                (old_registration_id,),
+            )
+            if old_update.rowcount != 1:
+                raise sqlite3.IntegrityError(
+                    "Old VPN registration could not be marked deleted"
+                )
+            row = connection.execute(
+                "SELECT * FROM vpn_registrations WHERE id = ?",
+                (new_registration_id,),
             ).fetchone()
         return dict(row)
 
