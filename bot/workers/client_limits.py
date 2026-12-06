@@ -60,6 +60,10 @@ async def run_client_limit_worker(
             for registration in registrations:
                 matching = _find_matching_client(clients, registration)
                 if not matching:
+                    await asyncio.to_thread(
+                        repository.mark_registration_suspended,
+                        registration["id"],
+                    )
                     continue
                 client_email = str(matching.get("email") or "").strip()
                 if not client_email:
@@ -69,6 +73,10 @@ async def run_client_limit_worker(
                 if not reached:
                     continue
                 if not bool(matching.get("enable", True)):
+                    await asyncio.to_thread(
+                        repository.mark_registration_suspended,
+                        registration["id"],
+                    )
                     continue
 
                 await xui.set_client_enabled(

@@ -65,6 +65,71 @@ class ClientLimitMatchingTests(unittest.TestCase):
 
 
 class ClientLimitWorkerTests(unittest.IsolatedAsyncioTestCase):
+    async def test_worker_suspends_missing_registration(self):
+        repository = MagicMock()
+        repository.active_vpn_registrations.return_value = [{
+            "id": 10,
+            "telegram_id": 123,
+            "xui_inbound_id": 1,
+            "xui_client_id": "missing-client",
+        }]
+
+        xui = MagicMock()
+        xui.list_client_usage = AsyncMock(return_value=[])
+        xui.invalidate_clients_cache = AsyncMock()
+
+        async def stop_sleep(_):
+            raise asyncio.CancelledError
+
+        with unittest.mock.patch(
+            "bot.workers.client_limits.asyncio.sleep",
+            side_effect=stop_sleep,
+        ):
+            with self.assertRaises(asyncio.CancelledError):
+                await run_client_limit_worker(
+                    repository,
+                    xui,
+                    interval_seconds=300,
+                )
+
+        repository.mark_registration_suspended.assert_called_once_with(10)
+
+    async def test_worker_suspends_already_disabled_registration(self):
+        repository = MagicMock()
+        repository.active_vpn_registrations.return_value = [{
+            "id": 11,
+            "telegram_id": 123,
+            "xui_inbound_id": 1,
+            "xui_client_id": "disabled-client",
+        }]
+
+        xui = MagicMock()
+        xui.list_client_usage = AsyncMock(return_value=[{
+            "id": "disabled-client",
+            "email": "tg_123_disabled",
+            "enable": False,
+            "up": 20,
+            "down": 0,
+            "totalGB": 20,
+        }])
+        xui.invalidate_clients_cache = AsyncMock()
+
+        async def stop_sleep(_):
+            raise asyncio.CancelledError
+
+        with unittest.mock.patch(
+            "bot.workers.client_limits.asyncio.sleep",
+            side_effect=stop_sleep,
+        ):
+            with self.assertRaises(asyncio.CancelledError):
+                await run_client_limit_worker(
+                    repository,
+                    xui,
+                    interval_seconds=300,
+                )
+
+        repository.mark_registration_suspended.assert_called_once_with(11)
+
     async def test_worker_suspends_instead_of_deleting_registration(self):
         repository = MagicMock()
         repository.active_vpn_registrations.return_value = [{
