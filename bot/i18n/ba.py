@@ -133,6 +133,8 @@ MESSAGES = {
     "vpn_reissue_admin_approved": "QR-код {name} өсөн яңынан сығарылды (TG: <code>{telegram_id}</code>).",
     "vpn_reissue_declined": "QR-кодты яңынан сығарыу һоратыуы кире ҡағылды.",
     "vpn_reissue_admin_reissued_alert": "QR-код яңынан сығарылды",
+    "vpn_reissue_old_key_disabled": "\n⚠️ Иҫке ключ ({old_email}) юйылманы, әммә панелде һүндерелде. Панелде тикшерегеҙ.",
+    "vpn_reissue_old_key_manual": "\n⚠️ Иҫке ключты ({old_email}) ҡул менән юя алмаҫбыҙ: клиент панелде әлегә ҡабынған.",
     "vpn_reissue_declined_alert": "Яңынан сығарыу кире ҡағылды",
     "vpn_extension_sent": "Оҙайтыуға һоратыу ебәрелде: {requested_at}",
     "vpn_extension_requested": "Оҙайтыуға һоратыу ебәрелде.",

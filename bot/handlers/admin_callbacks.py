@@ -44,9 +44,10 @@ async def _revoke_old_reissue_client(
         )
     try:
         await xui_service.set_client_enabled(old_client, enabled=False)
-        return (
-            f"\n⚠️ Старый ключ ({old_email}) не удалён, "
-            "но отключён в панели. Проверьте панель."
+        return text(
+            "ru",
+            "vpn_reissue_old_key_disabled",
+            old_email=old_email,
         )
     except (XUIServiceError, aiohttp.ClientError, TimeoutError):
         logger.exception(
@@ -55,9 +56,10 @@ async def _revoke_old_reissue_client(
             request_id,
             old_email,
         )
-        return (
-            f"\n⚠️ Старый ключ ({old_email}) удалить вручную "
-            "не удалось: клиент всё ещё включён в панели."
+        return text(
+            "ru",
+            "vpn_reissue_old_key_manual",
+            old_email=old_email,
         )
 
 

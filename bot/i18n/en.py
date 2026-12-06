@@ -136,6 +136,8 @@ MESSAGES = {
     "vpn_reissue_admin_approved": "QR code reissued for {name} (TG: <code>{telegram_id}</code>).",
     "vpn_reissue_declined": "Your QR code reissue request was declined.",
     "vpn_reissue_admin_reissued_alert": "QR code reissued",
+    "vpn_reissue_old_key_disabled": "\n⚠️ The old key ({old_email}) was not deleted but was disabled in the panel. Please verify it.",
+    "vpn_reissue_old_key_manual": "\n⚠️ Could not remove the old key ({old_email}) manually: the client is still enabled in the panel.",
     "vpn_reissue_declined_alert": "Reissue declined",
     "vpn_extension_sent": "Extension request was sent: {requested_at}",
     "vpn_extension_requested": "Extension request sent.",

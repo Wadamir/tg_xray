@@ -147,6 +147,8 @@ MESSAGES = {
     "vpn_reissue_admin_approved": "QR-код перевыпущен для {name} (TG: <code>{telegram_id}</code>).",
     "vpn_reissue_declined": "Запрос на перевыпуск QR-кода отклонён.",
     "vpn_reissue_admin_reissued_alert": "QR-код перевыпущен",
+    "vpn_reissue_old_key_disabled": "\n⚠️ Старый ключ ({old_email}) не удалён, но отключён в панели. Проверьте панель.",
+    "vpn_reissue_old_key_manual": "\n⚠️ Старый ключ ({old_email}) удалить вручную не удалось: клиент всё ещё включён в панели.",
     "vpn_reissue_declined_alert": "Перевыпуск отклонён",
     "vpn_extension_sent": "Запрос на продление был отправлен: {requested_at}",
     "vpn_extension_requested": "Запрос на продление отправлен.",
