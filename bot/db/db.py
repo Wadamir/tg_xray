@@ -187,6 +187,16 @@ class Database:
                     "ALTER TABLE vpn_extension_requests "
                     "ADD COLUMN admin_message_id INTEGER"
                 )
+            if "base_expiry_ms" not in extension_columns:
+                connection.execute(
+                    "ALTER TABLE vpn_extension_requests "
+                    "ADD COLUMN base_expiry_ms INTEGER"
+                )
+            if "target_expiry_ms" not in extension_columns:
+                connection.execute(
+                    "ALTER TABLE vpn_extension_requests "
+                    "ADD COLUMN target_expiry_ms INTEGER"
+                )
             connection.execute(
                 """
                 CREATE TABLE IF NOT EXISTS vpn_reissue_requests (

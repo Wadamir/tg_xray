@@ -29,6 +29,13 @@ class FakeUserRepository:
     def get_extension_request(self, request_id):
         return self.request
 
+    def save_extension_target(self, request_id, base_expiry_ms, target_expiry_ms):
+        if self.request is None:
+            return None
+        self.request["base_expiry_ms"] = base_expiry_ms
+        self.request["target_expiry_ms"] = target_expiry_ms
+        return self.request
+
     def get_vpn_registration(self, registration_id):
         return self.registration
 
@@ -117,6 +124,30 @@ class VPNExtensionServiceTests(unittest.IsolatedAsyncioTestCase):
         self.xui.extend_client.assert_awaited_once()
         self.assertEqual(approval.expires_at, self.now + timedelta(hours=72))
         self.assertEqual(self.repo.request["status"], "approved")
+
+    async def test_approve_uses_saved_target_without_second_extension(self):
+        target_ms = int(
+            (self.now + timedelta(hours=72)).timestamp() * 1000
+        )
+        self.repo.request["target_expiry_ms"] = target_ms
+        self.xui.get_client_state = AsyncMock(
+            return_value={
+                "expiryTime": target_ms,
+                "enable": True,
+            }
+        )
+        self.xui.extend_client = AsyncMock()
+        service = VPNExtensionService(
+            self.repo,
+            self.xui,
+            allowed_hours=(24, 168),
+            clock=lambda: self.now,
+        )
+
+        approval = await service.approve(20, 24, 999)
+
+        self.xui.extend_client.assert_not_awaited()
+        self.assertEqual(approval.expires_at, self.now + timedelta(hours=72))
 
     async def test_approve_rejects_disabled_client_after_extension(self):
         live_expiry_ms = int(

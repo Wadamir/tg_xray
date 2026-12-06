@@ -26,6 +26,41 @@ from bot.services.xui import XUIService, XUIServiceError
 from bot.utils.time_utils import format_remaining_text
 
 
+async def _revoke_old_reissue_client(
+    xui_service: XUIService,
+    old_client: dict,
+    old_email: str,
+    request_id: int,
+) -> str:
+    try:
+        await xui_service.delete_client(old_email)
+        return ""
+    except (XUIServiceError, aiohttp.ClientError, TimeoutError):
+        logger.exception(
+            "Could not delete old 3X-UI client during reissue; "
+            "trying to disable it: request_id=%s old_email=%s",
+            request_id,
+            old_email,
+        )
+    try:
+        await xui_service.set_client_enabled(old_client, enabled=False)
+        return (
+            f"\n⚠️ Старый ключ ({old_email}) не удалён, "
+            "но отключён в панели. Проверьте панель."
+        )
+    except (XUIServiceError, aiohttp.ClientError, TimeoutError):
+        logger.exception(
+            "Could not disable old 3X-UI client during reissue; "
+            "manual removal required: request_id=%s old_email=%s",
+            request_id,
+            old_email,
+        )
+        return (
+            f"\n⚠️ Старый ключ ({old_email}) удалить вручную "
+            "не удалось: клиент всё ещё включён в панели."
+        )
+
+
 router = Router()
 logger = logging.getLogger(__name__)
 
@@ -409,6 +444,7 @@ async def handle_vpn_reissue_approve(
             remaining_ms=remaining_ms,
             total_gb=total_gb,
         )
+        old_key_warning = ""
         try:
             saved = user_repository.replace_vpn_registration(
                 old_registration_id=registration["id"],
@@ -443,15 +479,12 @@ async def handle_vpn_reissue_approve(
             )
             return
         if old_email:
-            try:
-                await xui_service.delete_client(old_email)
-            except (XUIServiceError, aiohttp.ClientError, TimeoutError):
-                logger.exception(
-                    "Could not delete old 3X-UI client during reissue; "
-                    "continuing with new client: request_id=%s old_email=%s",
-                    request_id,
-                    old_email,
-                )
+            old_key_warning = await _revoke_old_reissue_client(
+                xui_service,
+                old_client,
+                old_email,
+                request_id,
+            )
         handled_at = now.strftime("%Y-%m-%d %H:%M:%S UTC")
         if user_repository.handle_reissue_request(
             request_id,
@@ -513,7 +546,7 @@ async def handle_vpn_reissue_approve(
                     )
                 ),
                 telegram_id=request["telegram_id"],
-            ),
+            ) + old_key_warning,
         )
     except Exception:
         logger.exception(

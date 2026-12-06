@@ -393,6 +393,29 @@ class UserRepository:
             ).fetchone()
         return dict(row) if row else None
 
+    def save_extension_target(
+        self,
+        request_id: int,
+        base_expiry_ms: int,
+        target_expiry_ms: int,
+    ) -> dict | None:
+        with self.database._connect() as connection:
+            cursor = connection.execute(
+                """
+                UPDATE vpn_extension_requests
+                SET base_expiry_ms = ?, target_expiry_ms = ?
+                WHERE id = ? AND status = 'processing'
+                """,
+                (base_expiry_ms, target_expiry_ms, request_id),
+            )
+            if cursor.rowcount == 0:
+                return None
+            row = connection.execute(
+                "SELECT * FROM vpn_extension_requests WHERE id = ?",
+                (request_id,),
+            ).fetchone()
+        return dict(row) if row else None
+
     def save_extension_admin_message(
         self,
         request_id: int,

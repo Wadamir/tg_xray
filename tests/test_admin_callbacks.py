@@ -6,8 +6,12 @@ from types import SimpleNamespace
 from unittest.mock import AsyncMock, MagicMock
 
 from bot.db.db import Database
-from bot.handlers.admin_callbacks import handle_vpn_extension_admin
+from bot.handlers.admin_callbacks import (
+    _revoke_old_reissue_client,
+    handle_vpn_extension_admin,
+)
 from bot.repositories.user_repository import UserRepository
+from bot.services.xui import XUIServiceError
 
 
 class ReissueRequestStateTests(unittest.TestCase):
@@ -142,6 +146,46 @@ class ReissueRequestStateTests(unittest.TestCase):
 
 
 class CallbackAnswerTests(unittest.IsolatedAsyncioTestCase):
+    async def test_reissue_delete_failure_disables_old_client(self):
+        xui = SimpleNamespace(
+            delete_client=AsyncMock(
+                side_effect=XUIServiceError("delete failed")
+            ),
+            set_client_enabled=AsyncMock(),
+        )
+
+        warning = await _revoke_old_reissue_client(
+            xui,
+            {"email": "old@example"},
+            "old@example",
+            123,
+        )
+
+        xui.set_client_enabled.assert_awaited_once_with(
+            {"email": "old@example"},
+            enabled=False,
+        )
+        self.assertIn("отключён", warning)
+
+    async def test_reissue_delete_and_disable_fail_requires_manual_action(self):
+        xui = SimpleNamespace(
+            delete_client=AsyncMock(
+                side_effect=XUIServiceError("delete failed")
+            ),
+            set_client_enabled=AsyncMock(
+                side_effect=XUIServiceError("disable failed")
+            ),
+        )
+
+        warning = await _revoke_old_reissue_client(
+            xui,
+            {"email": "old@example"},
+            "old@example",
+            123,
+        )
+
+        self.assertIn("вручную", warning)
+
     async def test_extension_parse_error_answers_callback_once(self):
         callback = SimpleNamespace(
             from_user=SimpleNamespace(id=777),

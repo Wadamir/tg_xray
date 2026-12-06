@@ -381,20 +381,47 @@ class VPNExtensionService:
             if live_expiry_ms > 0
             else None
         )
-        base_expiry = live_expiry if live_expiry and live_expiry > now else now
-        new_expiry = base_expiry + timedelta(hours=hours)
+        try:
+            saved_target_ms = int(request.get("target_expiry_ms", 0) or 0)
+        except (TypeError, ValueError):
+            saved_target_ms = 0
+        if saved_target_ms > 0:
+            new_expiry = datetime.fromtimestamp(
+                saved_target_ms / 1000,
+                timezone.utc,
+            )
+            if (
+                abs(live_expiry_ms - saved_target_ms) <= 1000
+                and bool(client.get("enable", True))
+            ):
+                verification = client
+            else:
+                verification = None
+        else:
+            base_expiry = live_expiry if live_expiry and live_expiry > now else now
+            new_expiry = base_expiry + timedelta(hours=hours)
+            new_expiry_ms = int(new_expiry.timestamp() * 1000)
+            base_expiry_ms = int(base_expiry.timestamp() * 1000)
+            if self.user_repository.save_extension_target(
+                request_id,
+                base_expiry_ms,
+                new_expiry_ms,
+            ) is None:
+                raise XUIServiceError("Could not persist extension target")
+            verification = None
 
         try:
-            await self.xui.extend_client(
-                inbound_id=registration["xui_inbound_id"],
-                client_id=registration["xui_client_id"],
-                expiry_time_ms=int(new_expiry.timestamp() * 1000),
-                comment=owner_comment,
-            )
-            verification = await self.xui.get_client_state(
-                registration["xui_client_id"],
-                request["telegram_id"],
-            )
+            if verification is None:
+                await self.xui.extend_client(
+                    inbound_id=registration["xui_inbound_id"],
+                    client_id=registration["xui_client_id"],
+                    expiry_time_ms=int(new_expiry.timestamp() * 1000),
+                    comment=owner_comment,
+                )
+                verification = await self.xui.get_client_state(
+                    registration["xui_client_id"],
+                    request["telegram_id"],
+                )
         except (XUIServiceError, aiohttp.ClientError, TimeoutError):
             self.user_repository.release_extension_request(request_id)
             raise
