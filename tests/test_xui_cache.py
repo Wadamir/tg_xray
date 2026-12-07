@@ -6,6 +6,41 @@ from bot.services.xui import XUIService
 
 
 class XUIClientCacheTests(unittest.IsolatedAsyncioTestCase):
+    async def test_get_client_state_falls_back_to_unique_tg_id(self):
+        xui = XUIService(
+            panel_url="https://127.0.0.1:8443/panel/",
+            api_token="test",
+            clients_cache_ttl_seconds=20,
+        )
+        xui._fetch_client_usage = AsyncMock(return_value=[{
+            "id": "current-client",
+            "tgId": 123,
+            "email": "tg_123_current",
+            "expiryTime": 2000000000000,
+            "enable": True,
+        }])
+
+        client = await xui.get_client_state("stale-client-id", 123)
+
+        self.assertIsNotNone(client)
+        assert client is not None
+        self.assertEqual(client["id"], "current-client")
+
+    async def test_get_client_state_rejects_multiple_tg_id_matches(self):
+        xui = XUIService(
+            panel_url="https://127.0.0.1:8443/panel/",
+            api_token="test",
+            clients_cache_ttl_seconds=20,
+        )
+        xui._fetch_client_usage = AsyncMock(return_value=[
+            {"id": "client-1", "tgId": 123},
+            {"id": "client-2", "tgId": 123},
+        ])
+
+        client = await xui.get_client_state("missing-client", 123)
+
+        self.assertIsNone(client)
+
     async def test_delete_clients_for_telegram_keeps_no_duplicates(self):
         xui = XUIService(
             panel_url="https://127.0.0.1:8443/panel/",
@@ -160,7 +195,7 @@ class XUIClientCacheTests(unittest.IsolatedAsyncioTestCase):
         self.assertEqual(second, "tg_123_2026-12-05_22222222")
         self.assertNotEqual(first, second)
 
-    async def test_get_client_state_does_not_fallback_to_telegram_id(self):
+    async def test_get_client_state_fallback_recovers_unique_telegram_id(self):
         xui = XUIService(
             panel_url="https://127.0.0.1:8443/panel/",
             api_token="test",
@@ -175,7 +210,9 @@ class XUIClientCacheTests(unittest.IsolatedAsyncioTestCase):
 
         result = await xui.get_client_state("missing-client", 123)
 
-        self.assertIsNone(result)
+        self.assertIsNotNone(result)
+        assert result is not None
+        self.assertEqual(result["id"], "other-client")
 
     async def test_base_path_discovery_is_only_requested_once(self):
         xui = XUIService(

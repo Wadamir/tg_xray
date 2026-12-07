@@ -669,6 +669,7 @@ class XUIService:
         telegram_id: int,
     ) -> dict | None:
         clients = await self.list_client_usage()
+        telegram_id_text = str(telegram_id)
 
         def walk(value):
             if isinstance(value, dict):
@@ -688,7 +689,13 @@ class XUIService:
                 for nested in value:
                     yield from walk(nested)
 
+        tg_id_matches: list[dict] = []
+        seen: set[int] = set()
         for client in walk(clients):
+            marker = id(client)
+            if marker in seen:
+                continue
+            seen.add(marker)
             candidates = (
                 client.get("id"),
                 client.get("password"),
@@ -698,6 +705,11 @@ class XUIService:
             )
             if any(str(candidate or "") == client_id for candidate in candidates):
                 return client
+            if str(client.get("tgId") or "") == telegram_id_text:
+                tg_id_matches.append(client)
+
+        if len(tg_id_matches) == 1:
+            return tg_id_matches[0]
         return None
 
     async def get_client_links(self, email: str) -> list[str]:

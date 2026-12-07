@@ -156,6 +156,23 @@ class VPNExtensionService:
                 pending_requested_at=None,
             )
 
+        live_client_id = str(
+            client.get("id")
+            or client.get("password")
+            or ""
+        ).strip()
+        if live_client_id and live_client_id != str(
+            registration.get("xui_client_id") or ""
+        ):
+            self.user_repository.sync_vpn_registration_xui_client(
+                registration["id"],
+                live_client_id,
+            )
+            registration = {
+                **registration,
+                "xui_client_id": live_client_id,
+            }
+
         live_payload = None
         email = str(
             client.get("email")
