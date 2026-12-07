@@ -6,6 +6,30 @@ from bot.services.xui import XUIService
 
 
 class XUIClientCacheTests(unittest.IsolatedAsyncioTestCase):
+    async def test_delete_clients_for_telegram_keeps_no_duplicates(self):
+        xui = XUIService(
+            panel_url="https://127.0.0.1:8443/panel/",
+            api_token="test",
+        )
+        xui.list_client_usage = AsyncMock(return_value=[
+            {"tgId": 123, "email": "tg_123_old", "id": "old-1"},
+            {"tgId": "123", "email": "tg_123_keep", "id": "keep-1"},
+            {"tgId": 456, "email": "tg_456_other", "id": "other-1"},
+        ])
+        xui.delete_client = AsyncMock()
+        xui.invalidate_clients_cache = AsyncMock()
+
+        deleted = await xui.delete_clients_for_telegram(
+            123,
+            keep_client_id="keep-1",
+        )
+
+        self.assertEqual(deleted, 1)
+        xui.delete_client.assert_awaited_once_with(
+            "tg_123_old",
+            invalidate_cache=False,
+        )
+
     async def test_add_client_preserves_traffic_usage_and_limit(self):
         class FakeResponse:
             status = 200

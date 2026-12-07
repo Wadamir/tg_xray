@@ -177,7 +177,7 @@ class UserRepository:
                 """
                 UPDATE vpn_registrations
                 SET deleted_from_xui = 1
-                WHERE id = ? AND deleted_from_xui = 0
+                WHERE id = ?
                 """,
                 (old_registration_id,),
             )

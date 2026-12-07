@@ -1,6 +1,7 @@
 import asyncio
 from aiogram import Router
 import logging
+import sqlite3
 from datetime import datetime, timezone
 import aiohttp
 from aiogram.fsm.context import FSMContext
@@ -173,6 +174,7 @@ async def handle_register(
 
     issued_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
     try:
+        await xui_service.delete_clients_for_telegram(owner_id)
         registration = await xui_service.create_registration(
             telegram_id=owner_id,
             first_name=user["first_name"],
@@ -183,17 +185,34 @@ async def handle_register(
             issued_at=issued_at,
             duration_days=settings.vpn_duration_days,
         )
-        saved = await asyncio.to_thread(
-            user_repository.save_vpn_registration,
+        old_registration = await asyncio.to_thread(
+            user_repository.latest_vpn_registration,
             owner_id,
-            registration["xui_inbound_id"],
-            registration["xui_client_id"],
-            registration["qr_payload"],
-            registration["qr_image_path"],
-            issued_at,
-            registration["expires_at"],
         )
-    except (XUIServiceError, aiohttp.ClientError, TimeoutError):
+        if old_registration is not None:
+            saved = await asyncio.to_thread(
+                user_repository.replace_vpn_registration,
+                old_registration["id"],
+                owner_id,
+                registration["xui_inbound_id"],
+                registration["xui_client_id"],
+                registration["qr_payload"],
+                registration["qr_image_path"],
+                issued_at,
+                registration["expires_at"],
+            )
+        else:
+            saved = await asyncio.to_thread(
+                user_repository.save_vpn_registration,
+                owner_id,
+                registration["xui_inbound_id"],
+                registration["xui_client_id"],
+                registration["qr_payload"],
+                registration["qr_image_path"],
+                issued_at,
+                registration["expires_at"],
+            )
+    except (XUIServiceError, aiohttp.ClientError, TimeoutError, sqlite3.Error):
         logger.exception("Could not register VPN for Telegram user %s", owner_id)
         language = user.get("language") or "en"
         await message.answer(text(language, "vpn_register_error"))

@@ -811,6 +811,60 @@ class XUIService:
             )
         return data.get("obj") or []
 
+    async def delete_clients_for_telegram(
+        self,
+        telegram_id: int,
+        *,
+        keep_client_id: str | None = None,
+    ) -> int:
+        clients = await self.list_client_usage()
+        deleted = 0
+
+        def walk(value):
+            if isinstance(value, dict):
+                yield value
+                settings_value = value.get("settings")
+                if isinstance(settings_value, str):
+                    try:
+                        settings_value = json.loads(settings_value)
+                    except json.JSONDecodeError:
+                        settings_value = None
+                if settings_value is not None:
+                    yield from walk(settings_value)
+                for nested in value.values():
+                    if isinstance(nested, (dict, list)):
+                        yield from walk(nested)
+            elif isinstance(value, list):
+                for nested in value:
+                    yield from walk(nested)
+
+        seen_emails: set[str] = set()
+        for client in walk(clients):
+            if str(client.get("tgId") or "") != str(telegram_id):
+                continue
+            candidates = (
+                client.get("id"),
+                client.get("password"),
+                client.get("email"),
+                client.get("subId"),
+                client.get("sub_id"),
+            )
+            if keep_client_id and any(
+                str(candidate or "") == keep_client_id
+                for candidate in candidates
+            ):
+                continue
+            email = str(client.get("email") or "").strip()
+            if not email or email in seen_emails:
+                continue
+            seen_emails.add(email)
+            await self.delete_client(email, invalidate_cache=False)
+            deleted += 1
+
+        if deleted:
+            await self.invalidate_clients_cache()
+        return deleted
+
     async def delete_client(
         self,
         email: str,
