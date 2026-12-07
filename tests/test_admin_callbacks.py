@@ -146,45 +146,35 @@ class ReissueRequestStateTests(unittest.TestCase):
 
 
 class CallbackAnswerTests(unittest.IsolatedAsyncioTestCase):
-    async def test_reissue_delete_failure_disables_old_client(self):
+    async def test_reissue_deletes_old_client_successfully(self):
         xui = SimpleNamespace(
-            delete_client=AsyncMock(
-                side_effect=XUIServiceError("delete failed")
-            ),
-            set_client_enabled=AsyncMock(),
+            delete_client=AsyncMock(),
         )
 
-        warning = await _revoke_old_reissue_client(
+        deleted = await _revoke_old_reissue_client(
             xui,
-            {"email": "old@example"},
             "old@example",
             123,
         )
 
-        xui.set_client_enabled.assert_awaited_once_with(
-            {"email": "old@example"},
-            enabled=False,
-        )
-        self.assertIn("отключён", warning)
+        xui.delete_client.assert_awaited_once_with("old@example")
+        self.assertTrue(deleted)
 
-    async def test_reissue_delete_and_disable_fail_requires_manual_action(self):
+    async def test_reissue_delete_failure_does_not_disable_old_client(self):
         xui = SimpleNamespace(
             delete_client=AsyncMock(
                 side_effect=XUIServiceError("delete failed")
             ),
-            set_client_enabled=AsyncMock(
-                side_effect=XUIServiceError("disable failed")
-            ),
         )
 
-        warning = await _revoke_old_reissue_client(
+        deleted = await _revoke_old_reissue_client(
             xui,
-            {"email": "old@example"},
             "old@example",
             123,
         )
 
-        self.assertIn("вручную", warning)
+        xui.delete_client.assert_awaited_once_with("old@example")
+        self.assertFalse(deleted)
 
     async def test_extension_parse_error_answers_callback_once(self):
         callback = SimpleNamespace(

@@ -136,6 +136,7 @@ MESSAGES = {
     "vpn_reissue_old_key_disabled": "\n⚠️ Иҫке ключ ({old_email}) юйылманы, әммә панелде һүндерелде. Панелде тикшерегеҙ.",
     "vpn_reissue_old_key_manual": "\n⚠️ Иҫке ключты ({old_email}) юйып та, һүндереп тә алмаҫбыҙ — уны панелде ҡулдан юйығыҙ.",
     "vpn_reissue_declined_alert": "Яңынан сығарыу кире ҡағылды",
+    "vpn_reissue_failed": "QR-кодты яңынан сығарып булманы, һуңыраҡ тағы ҡабатлап ҡарағыҙ.",
     "vpn_extension_sent": "Оҙайтыуға һоратыу ебәрелде: {requested_at}",
     "vpn_extension_requested": "Оҙайтыуға һоратыу ебәрелде.",
     "vpn_extension_notification": (

@@ -139,6 +139,7 @@ MESSAGES = {
     "vpn_reissue_old_key_disabled": "\n⚠️ The old key ({old_email}) was not deleted but was disabled in the panel. Please verify it.",
     "vpn_reissue_old_key_manual": "\n⚠️ The old key ({old_email}) could neither be deleted nor disabled; remove it from the panel manually.",
     "vpn_reissue_declined_alert": "Reissue declined",
+    "vpn_reissue_failed": "Could not recreate the QR code. Please try again later.",
     "vpn_extension_sent": "Extension request was sent: {requested_at}",
     "vpn_extension_requested": "Extension request sent.",
     "vpn_extension_notification": (

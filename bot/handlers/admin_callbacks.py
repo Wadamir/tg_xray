@@ -29,38 +29,43 @@ from bot.utils.time_utils import format_remaining_text
 
 async def _revoke_old_reissue_client(
     xui_service: XUIService,
-    old_client: dict,
     old_email: str,
     request_id: int,
-) -> str:
+) -> bool:
+    if not old_email:
+        logger.error(
+            "Could not revoke old 3X-UI client without email during reissue; "
+            "request_id=%s",
+            request_id,
+        )
+        return False
     try:
         await xui_service.delete_client(old_email)
-        return ""
+        return True
     except (XUIServiceError, aiohttp.ClientError, TimeoutError):
         logger.exception(
             "Could not delete old 3X-UI client during reissue; "
-            "trying to disable it: request_id=%s old_email=%s",
+            "request_id=%s old_email=%s",
             request_id,
             old_email,
         )
+        return False
+
+
+async def _notify_reissue_failure(
+    bot,
+    telegram_id: int,
+    language: str,
+) -> None:
     try:
-        await xui_service.set_client_enabled(old_client, enabled=False)
-        return text(
-            "ru",
-            "vpn_reissue_old_key_disabled",
-            old_email=old_email,
+        await bot.send_message(
+            chat_id=telegram_id,
+            text=text(language, "vpn_reissue_failed"),
         )
-    except (XUIServiceError, aiohttp.ClientError, TimeoutError):
+    except Exception:
         logger.exception(
-            "Could not disable old 3X-UI client during reissue; "
-            "manual removal required: request_id=%s old_email=%s",
-            request_id,
-            old_email,
-        )
-        return text(
-            "ru",
-            "vpn_reissue_old_key_manual",
-            old_email=old_email,
+            "Could not notify user about failed VPN reissue telegram_id=%s",
+            telegram_id,
         )
 
 
@@ -478,7 +483,45 @@ async def handle_vpn_reissue_approve(
             used_up=0,
             used_down=0,
         )
-        old_key_warning = ""
+        new_email = str(new_registration.get("email") or "").strip()
+        new_client_id = str(new_registration.get("xui_client_id") or "").strip()
+
+        try:
+            await xui_service.delete_clients_for_telegram(
+                request["telegram_id"],
+                keep_client_id=new_client_id,
+            )
+            await xui_service.invalidate_clients_cache()
+            old_client_after_cleanup = await xui_service.get_client_state(
+                registration["xui_client_id"],
+                request["telegram_id"],
+            )
+        except (XUIServiceError, aiohttp.ClientError, TimeoutError):
+            old_client_after_cleanup = old_client
+        if old_client_after_cleanup is not None:
+            if new_email:
+                try:
+                    await xui_service.delete_client(new_email)
+                except (XUIServiceError, aiohttp.ClientError, TimeoutError):
+                    logger.exception(
+                        "Could not remove replacement 3X-UI client after "
+                        "old-client deletion failure: request_id=%s "
+                        "new_email=%s",
+                        request_id,
+                        new_email,
+                    )
+            user_repository.release_reissue_request(request_id)
+            await _notify_reissue_failure(
+                callback.bot,
+                request["telegram_id"],
+                owner["language"],
+            )
+            await callback.answer(
+                text("ru", "vpn_reissue_failed"),
+                show_alert=True,
+            )
+            return
+
         try:
             saved = user_repository.replace_vpn_registration(
                 old_registration_id=registration["id"],
@@ -498,7 +541,7 @@ async def handle_vpn_reissue_approve(
             )
             try:
                 await xui_service.delete_client(
-                    str(new_registration.get("email") or "").strip()
+                    new_email
                 )
             except (XUIServiceError, aiohttp.ClientError, TimeoutError):
                 logger.exception(
@@ -507,18 +550,16 @@ async def handle_vpn_reissue_approve(
                     request_id,
                 )
             user_repository.release_reissue_request(request_id)
+            await _notify_reissue_failure(
+                callback.bot,
+                request["telegram_id"],
+                owner["language"],
+            )
             await callback.answer(
-                text("ru", "vpn_extension_failed"),
+                text("ru", "vpn_reissue_failed"),
                 show_alert=True,
             )
             return
-        if old_email:
-            old_key_warning = await _revoke_old_reissue_client(
-                xui_service,
-                old_client,
-                old_email,
-                request_id,
-            )
         handled_at = now.strftime("%Y-%m-%d %H:%M:%S UTC")
         if user_repository.handle_reissue_request(
             request_id,
@@ -527,7 +568,12 @@ async def handle_vpn_reissue_approve(
             "approved",
         ) is None:
             user_repository.release_reissue_request(request_id)
-            await callback.answer(text("ru", "vpn_extension_failed"), show_alert=True)
+            await _notify_reissue_failure(
+                callback.bot,
+                request["telegram_id"],
+                owner["language"],
+            )
+            await callback.answer(text("ru", "vpn_reissue_failed"), show_alert=True)
             return
     except (
         XUIServiceError,
@@ -541,7 +587,12 @@ async def handle_vpn_reissue_approve(
             request_id,
             callback.from_user.id,
         )
-        await callback.answer(text("ru", "vpn_extension_failed"), show_alert=True)
+        await _notify_reissue_failure(
+            callback.bot,
+            request["telegram_id"],
+            owner["language"],
+        )
+        await callback.answer(text("ru", "vpn_reissue_failed"), show_alert=True)
         return
 
     language = owner["language"]
@@ -580,7 +631,7 @@ async def handle_vpn_reissue_approve(
                     )
                 ),
                 telegram_id=request["telegram_id"],
-            ) + old_key_warning,
+            ),
         )
     except Exception:
         logger.exception(

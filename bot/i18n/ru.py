@@ -150,6 +150,7 @@ MESSAGES = {
     "vpn_reissue_old_key_disabled": "\n⚠️ Старый ключ ({old_email}) не удалён, но отключён в панели. Проверьте панель.",
     "vpn_reissue_old_key_manual": "\n⚠️ Старый ключ ({old_email}) не удалось ни удалить, ни отключить — удалите его в панели вручную.",
     "vpn_reissue_declined_alert": "Перевыпуск отклонён",
+    "vpn_reissue_failed": "Не удалось пересоздать QR-код, попробуйте позже.",
     "vpn_extension_sent": "Запрос на продление был отправлен: {requested_at}",
     "vpn_extension_requested": "Запрос на продление отправлен.",
     "vpn_extension_notification": (
