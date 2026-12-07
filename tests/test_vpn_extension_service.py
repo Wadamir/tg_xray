@@ -254,6 +254,25 @@ class VPNExtensionServiceTests(unittest.IsolatedAsyncioTestCase):
         with self.assertRaises(InvalidExtensionRequest):
             await service.approve(20, 2, 999)
 
+    async def test_missing_live_client_does_not_clear_registration(self):
+        self.xui.invalidate_clients_cache = AsyncMock()
+        self.xui.get_client_state = AsyncMock(return_value=None)
+        service = VPNExtensionService(
+            self.repo,
+            self.xui,
+            allowed_hours=(24, 168),
+            clock=lambda: self.now,
+        )
+
+        status = await service.get_user_vpn_status(123)
+
+        self.assertEqual(status.kind, "recreate")
+        self.assertEqual(
+            self.repo.registration["xui_client_id"],
+            "client-1",
+        )
+        self.xui.invalidate_clients_cache.assert_awaited_once()
+
     async def test_get_user_vpn_status_uses_injected_xui_and_returns_active(self):
         live_expiry_ms = int(
             (self.now + timedelta(hours=48)).timestamp() * 1000

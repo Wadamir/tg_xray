@@ -127,6 +127,7 @@ class VPNExtensionService:
             )
 
         try:
+            await self.xui.invalidate_clients_cache()
             client = await self.xui.get_client_state(
                 registration["xui_client_id"],
                 telegram_id,
@@ -144,7 +145,6 @@ class VPNExtensionService:
             )
 
         if client is None:
-            self.user_repository.clear_vpn_registration(registration["id"])
             return VPNUserStatus(
                 kind="recreate",
                 registration=registration,
@@ -284,7 +284,6 @@ class VPNExtensionService:
             telegram_id,
         )
         if client is None:
-            self.user_repository.clear_vpn_registration(registration["id"])
             raise MissingVPNClient
 
         live_expiry_ms = int(client.get("expiryTime", 0) or 0)
@@ -380,7 +379,6 @@ class VPNExtensionService:
             self.user_repository.release_extension_request(request_id)
             raise
         if client is None:
-            self.user_repository.clear_vpn_registration(registration["id"])
             self.user_repository.release_extension_request(request_id)
             raise MissingVPNClient
 
