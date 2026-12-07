@@ -1,4 +1,4 @@
-from pydantic import Field, ValidationError, field_validator, model_validator
+from pydantic import AliasChoices, Field, ValidationError, field_validator, model_validator
 from pydantic_settings import BaseSettings
 from functools import cached_property
 from urllib.parse import urlparse
@@ -25,7 +25,7 @@ class Settings(BaseSettings):
     xui_username: str | None = None
     xui_password: str | None = Field(
         default=None,
-        alias="XUI_PASSWORD",
+        validation_alias=AliasChoices("XUI_PASSWORD", "XUI_PWD"),
     )
     xui_inbound_id: int | None = None
     xui_free_group: str = ""
@@ -97,6 +97,7 @@ class Settings(BaseSettings):
         username = values.get("xui_username")
         password = (
             values.get("XUI_PASSWORD")
+            or values.get("XUI_PWD")
             or values.get("xui_password")
         )
 

@@ -20,6 +20,7 @@ from bot.services.vpn_extension_service import (
     ExtensionRequestConflict,
     InvalidExtensionRequest,
     MissingVPNClient,
+    VPNTrafficLimitReached,
     VPNExtensionService,
 )
 from bot.services.xui import XUIService, XUIServiceError
@@ -104,11 +105,27 @@ async def handle_vpn_extension_admin(
     except (MissingVPNClient, ExtensionRequestConflict):
         await callback.answer(text("ru", "vpn_extension_failed"), show_alert=True)
         return
+    except VPNTrafficLimitReached:
+        await callback.answer(
+            text("ru", "vpn_extension_traffic_limit"),
+            show_alert=True,
+        )
+        return
+    except sqlite3.Error:
+        logger.exception(
+            "VPN extension database failure request_id=%s admin_id=%s",
+            request_id,
+            callback.from_user.id,
+        )
+        await callback.answer(
+            text("ru", "vpn_extension_failed"),
+            show_alert=True,
+        )
+        return
     except (
         XUIServiceError,
         aiohttp.ClientError,
         TimeoutError,
-        sqlite3.Error,
     ):
         logger.exception(
             "VPN extension failed for request_id=%s admin_id=%s",
@@ -442,6 +459,11 @@ async def handle_vpn_reissue_approve(
             used_down = max(int(old_client.get("down", 0) or 0), 0)
         except (TypeError, ValueError):
             used_down = 0
+        remaining_quota = (
+            max(total_gb - used_up - used_down, 1)
+            if total_gb > 0
+            else 0
+        )
         new_registration = await xui_service.create_registration(
             telegram_id=request["telegram_id"],
             first_name=owner["first_name"],
@@ -452,9 +474,9 @@ async def handle_vpn_reissue_approve(
             issued_at=issued_at,
             duration_days=settings.vpn_duration_days,
             remaining_ms=remaining_ms,
-            total_gb=total_gb,
-            used_up=used_up,
-            used_down=used_down,
+            total_gb=remaining_quota,
+            used_up=0,
+            used_down=0,
         )
         old_key_warning = ""
         try:

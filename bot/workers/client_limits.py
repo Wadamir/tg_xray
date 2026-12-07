@@ -1,6 +1,7 @@
 import asyncio
+import json
 import logging
-from datetime import datetime, timezone
+from datetime import datetime, timedelta, timezone
 
 from bot.repositories.user_repository import UserRepository
 from bot.services.xui import XUIService
@@ -34,14 +35,38 @@ def _find_matching_client(
     xui_client_id = str(registration.get("xui_client_id") or "").strip()
     if not xui_client_id:
         return None
-    return next(
-        (
-            client
-            for client in clients
-            if str(client.get("id") or "").strip() == xui_client_id
-        ),
-        None,
-    )
+
+    def walk(value):
+        if isinstance(value, dict):
+            yield value
+            settings_value = value.get("settings")
+            if isinstance(settings_value, str):
+                try:
+                    settings_value = json.loads(settings_value)
+                except json.JSONDecodeError:
+                    settings_value = None
+            if settings_value is not None:
+                yield from walk(settings_value)
+            for nested in value.values():
+                if isinstance(nested, (dict, list)):
+                    yield from walk(nested)
+        elif isinstance(value, list):
+            for nested in value:
+                yield from walk(nested)
+
+    for client in walk(clients):
+        candidates = (
+            client.get("id"),
+            client.get("password"),
+            client.get("subId"),
+            client.get("sub_id"),
+        )
+        if any(
+            str(candidate or "").strip() == xui_client_id
+            for candidate in candidates
+        ):
+            return client
+    return None
 
 
 async def run_client_limit_worker(
@@ -49,22 +74,45 @@ async def run_client_limit_worker(
     xui: XUIService,
     interval_seconds: int = 300,
 ) -> None:
+    missing_counts: dict[int, int] = {}
     while True:
         deleted_any = False
         try:
-            clients = await xui.list_client_usage()
             registrations = await asyncio.to_thread(
                 repository.active_vpn_registrations
             )
+            clients = await xui.list_client_usage()
+            if not clients:
+                await asyncio.sleep(interval_seconds)
+                continue
 
             for registration in registrations:
                 matching = _find_matching_client(clients, registration)
                 if not matching:
-                    await asyncio.to_thread(
-                        repository.mark_registration_suspended,
-                        registration["id"],
+                    try:
+                        issued_at = datetime.strptime(
+                            registration.get("issued_at", ""),
+                            "%Y-%m-%d %H:%M:%S UTC",
+                        ).replace(tzinfo=timezone.utc)
+                        registration_age = datetime.now(timezone.utc) - issued_at
+                    except (TypeError, ValueError):
+                        registration_age = timedelta.max
+                    grace = timedelta(seconds=max(interval_seconds * 2, 1))
+                    if registration_age < grace:
+                        continue
+
+                    registration_id = registration["id"]
+                    missing_counts[registration_id] = (
+                        missing_counts.get(registration_id, 0) + 1
                     )
+                    if missing_counts[registration_id] >= 2:
+                        await asyncio.to_thread(
+                            repository.mark_registration_suspended,
+                            registration_id,
+                        )
+                        missing_counts.pop(registration_id, None)
                     continue
+                missing_counts.pop(registration["id"], None)
                 client_email = str(matching.get("email") or "").strip()
                 if not client_email:
                     continue

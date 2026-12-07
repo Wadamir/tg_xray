@@ -1,4 +1,6 @@
 import asyncio
+import logging
+import sqlite3
 from dataclasses import dataclass
 from datetime import datetime, timedelta, timezone
 from typing import Callable
@@ -9,6 +11,9 @@ import aiohttp
 from bot.repositories.user_repository import UserRepository
 from bot.services.xui import XUIService, XUIServiceError, save_qr_payload
 from bot.utils.time_utils import parse_utc
+
+
+logger = logging.getLogger(__name__)
 
 
 class VPNExtensionServiceError(RuntimeError):
@@ -37,6 +42,10 @@ class MissingVPNRegistration(VPNExtensionServiceError):
 
 
 class MissingVPNClient(VPNExtensionServiceError):
+    pass
+
+
+class VPNTrafficLimitReached(VPNExtensionServiceError):
     pass
 
 
@@ -387,10 +396,14 @@ class VPNExtensionService:
         except (TypeError, ValueError):
             used_bytes = 0
         if total_gb > 0 and used_bytes >= total_gb:
-            self.user_repository.release_extension_request(request_id)
-            raise XUIServiceError(
-                "VPN traffic limit is reached; extension does not bypass suspension"
-            )
+            try:
+                self.user_repository.release_extension_request(request_id)
+            except sqlite3.Error:
+                logger.exception(
+                    "Could not release traffic-limited extension request_id=%s",
+                    request_id,
+                )
+            raise VPNTrafficLimitReached
 
         live_expiry_ms = int(client.get("expiryTime", 0) or 0)
         live_expiry = (
@@ -402,29 +415,73 @@ class VPNExtensionService:
             saved_target_ms = int(request.get("target_expiry_ms", 0) or 0)
         except (TypeError, ValueError):
             saved_target_ms = 0
+        try:
+            saved_base_ms = int(request.get("base_expiry_ms", 0) or 0)
+        except (TypeError, ValueError):
+            saved_base_ms = 0
         if saved_target_ms > 0:
             new_expiry = datetime.fromtimestamp(
                 saved_target_ms / 1000,
                 timezone.utc,
             )
+            expected_target_ms = (
+                int(
+                    saved_base_ms
+                    + timedelta(hours=hours).total_seconds() * 1000
+                )
+                if saved_base_ms > 0
+                else saved_target_ms
+            )
+            target_matches_choice = (
+                abs(saved_target_ms - int(expected_target_ms)) <= 1000
+                and new_expiry > now
+            )
             if (
-                abs(live_expiry_ms - saved_target_ms) <= 1000
+                target_matches_choice
+                and abs(live_expiry_ms - saved_target_ms) <= 1000
                 and bool(client.get("enable", True))
             ):
                 verification = client
             else:
                 verification = None
+                try:
+                    cleared = self.user_repository.clear_extension_target(
+                        request_id
+                    )
+                except sqlite3.Error:
+                    self.user_repository.release_extension_request(request_id)
+                    raise
+                if cleared is None:
+                    raise XUIServiceError("Could not clear stale extension target")
+                base_expiry = live_expiry if live_expiry and live_expiry > now else now
+                new_expiry = base_expiry + timedelta(hours=hours)
+                new_expiry_ms = int(new_expiry.timestamp() * 1000)
+                base_expiry_ms = int(base_expiry.timestamp() * 1000)
+                try:
+                    if self.user_repository.save_extension_target(
+                        request_id,
+                        base_expiry_ms,
+                        new_expiry_ms,
+                    ) is None:
+                        raise XUIServiceError("Could not persist extension target")
+                except sqlite3.Error:
+                    self.user_repository.release_extension_request(request_id)
+                    raise
         else:
             base_expiry = live_expiry if live_expiry and live_expiry > now else now
             new_expiry = base_expiry + timedelta(hours=hours)
             new_expiry_ms = int(new_expiry.timestamp() * 1000)
             base_expiry_ms = int(base_expiry.timestamp() * 1000)
-            if self.user_repository.save_extension_target(
-                request_id,
-                base_expiry_ms,
-                new_expiry_ms,
-            ) is None:
-                raise XUIServiceError("Could not persist extension target")
+            try:
+                if self.user_repository.save_extension_target(
+                    request_id,
+                    base_expiry_ms,
+                    new_expiry_ms,
+                ) is None:
+                    raise XUIServiceError("Could not persist extension target")
+            except sqlite3.Error:
+                self.user_repository.release_extension_request(request_id)
+                raise
             verification = None
 
         try:
@@ -459,22 +516,30 @@ class VPNExtensionService:
             timezone.utc,
         )
         expires_at = verified_expiry.strftime("%Y-%m-%d %H:%M:%S UTC")
-        if self.user_repository.extend_vpn_registration(
-            registration["id"],
-            expires_at,
-        ) is None:
+        try:
+            if self.user_repository.extend_vpn_registration(
+                registration["id"],
+                expires_at,
+            ) is None:
+                self.user_repository.release_extension_request(request_id)
+                raise XUIServiceError("Could not update local VPN registration")
+        except sqlite3.Error:
             self.user_repository.release_extension_request(request_id)
-            raise XUIServiceError("Could not update local VPN registration")
+            raise
 
         handled_at = now.strftime("%Y-%m-%d %H:%M:%S UTC")
-        if self.user_repository.handle_extension_request(
-            request_id,
-            handled_by,
-            handled_at,
-            status="approved",
-        ) is None:
+        try:
+            if self.user_repository.handle_extension_request(
+                request_id,
+                handled_by,
+                handled_at,
+                status="approved",
+            ) is None:
+                self.user_repository.release_extension_request(request_id)
+                raise ExtensionRequestConflict
+        except sqlite3.Error:
             self.user_repository.release_extension_request(request_id)
-            raise ExtensionRequestConflict
+            raise
 
         remaining = max(
             verified_expiry - self.clock(),

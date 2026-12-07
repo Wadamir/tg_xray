@@ -63,6 +63,18 @@ class ClientLimitMatchingTests(unittest.TestCase):
 
         self.assertIsNone(matching)
 
+    def test_matches_trojan_password_and_nested_settings(self):
+        clients = [{
+            "settings": '{"clients":[{"password":"trojan-client-1","email":"tg_123"}]}',
+        }]
+        registration = {
+            "xui_client_id": "trojan-client-1",
+        }
+
+        matching = _find_matching_client(clients, registration)
+
+        self.assertEqual(matching["email"], "tg_123")
+
 
 class ClientLimitWorkerTests(unittest.IsolatedAsyncioTestCase):
     async def test_worker_suspends_missing_registration(self):
@@ -92,7 +104,45 @@ class ClientLimitWorkerTests(unittest.IsolatedAsyncioTestCase):
                     interval_seconds=300,
                 )
 
-        repository.mark_registration_suspended.assert_called_once_with(10)
+        repository.mark_registration_suspended.assert_not_called()
+
+    async def test_worker_requires_two_missing_responses(self):
+        repository = MagicMock()
+        repository.active_vpn_registrations.return_value = [{
+            "id": 12,
+            "telegram_id": 123,
+            "xui_inbound_id": 1,
+            "xui_client_id": "missing-client",
+            "issued_at": "2020-01-01 00:00:00 UTC",
+        }]
+
+        xui = MagicMock()
+        xui.list_client_usage = AsyncMock(return_value=[{
+            "id": "another-client",
+            "email": "tg_123_another",
+        }])
+        xui.invalidate_clients_cache = AsyncMock()
+
+        sleep_calls = 0
+
+        async def stop_after_two_cycles(_):
+            nonlocal sleep_calls
+            sleep_calls += 1
+            if sleep_calls >= 2:
+                raise asyncio.CancelledError
+
+        with unittest.mock.patch(
+            "bot.workers.client_limits.asyncio.sleep",
+            side_effect=stop_after_two_cycles,
+        ):
+            with self.assertRaises(asyncio.CancelledError):
+                await run_client_limit_worker(
+                    repository,
+                    xui,
+                    interval_seconds=300,
+                )
+
+        repository.mark_registration_suspended.assert_called_once_with(12)
 
     async def test_worker_suspends_already_disabled_registration(self):
         repository = MagicMock()

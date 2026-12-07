@@ -4,6 +4,7 @@ from unittest.mock import AsyncMock
 
 from bot.services.vpn_extension_service import (
     InvalidExtensionRequest,
+    VPNTrafficLimitReached,
     VPNExtensionService,
 )
 from bot.services.xui import XUIServiceError
@@ -34,6 +35,13 @@ class FakeUserRepository:
             return None
         self.request["base_expiry_ms"] = base_expiry_ms
         self.request["target_expiry_ms"] = target_expiry_ms
+        return self.request
+
+    def clear_extension_target(self, request_id):
+        if self.request is None:
+            return None
+        self.request.pop("base_expiry_ms", None)
+        self.request.pop("target_expiry_ms", None)
         return self.request
 
     def get_vpn_registration(self, registration_id):
@@ -170,11 +178,45 @@ class VPNExtensionServiceTests(unittest.IsolatedAsyncioTestCase):
             clock=lambda: self.now,
         )
 
-        with self.assertRaises(XUIServiceError):
+        with self.assertRaises(VPNTrafficLimitReached):
             await service.approve(20, 24, 999)
 
         self.xui.extend_client.assert_not_awaited()
         self.assertEqual(self.repo.request["status"], "pending")
+
+    async def test_saved_target_is_recalculated_for_different_admin_choice(self):
+        live_expiry_ms = int(
+            (self.now + timedelta(hours=48)).timestamp() * 1000
+        )
+        target_24_ms = int(
+            (self.now + timedelta(hours=72)).timestamp() * 1000
+        )
+        self.repo.request["base_expiry_ms"] = live_expiry_ms
+        self.repo.request["target_expiry_ms"] = target_24_ms
+        self.xui.get_client_state = AsyncMock(
+            side_effect=[
+                {"expiryTime": live_expiry_ms, "enable": True},
+                {"expiryTime": int(
+                    (self.now + timedelta(hours=216)).timestamp() * 1000
+                ), "enable": True},
+            ]
+        )
+        self.xui.extend_client = AsyncMock()
+        service = VPNExtensionService(
+            self.repo,
+            self.xui,
+            allowed_hours=(24, 168),
+            clock=lambda: self.now,
+        )
+
+        approval = await service.approve(20, 168, 999)
+
+        args = self.xui.extend_client.await_args.kwargs
+        self.assertEqual(
+            args["expiry_time_ms"],
+            int((self.now + timedelta(hours=216)).timestamp() * 1000),
+        )
+        self.assertEqual(approval.expires_at, self.now + timedelta(hours=216))
 
     async def test_approve_rejects_disabled_client_after_extension(self):
         live_expiry_ms = int(
