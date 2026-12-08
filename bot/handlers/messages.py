@@ -24,6 +24,7 @@ from bot.keyboards.main import (
     language_keyboard,
     moderator_command_keyboard,
     moderator_user_keyboard,
+    vpn_delivery_keyboard,
     vpn_extension_keyboard,
     vpn_recreate_keyboard,
     vpn_extension_requests_keyboard,
@@ -323,7 +324,13 @@ async def handle_text_menu(
                         requested_at=status.pending_requested_at,
                     )
 
-                if settings.vpn_response_format in ("qr", "both"):
+                reply_markup = vpn_delivery_keyboard(
+                    language,
+                    settings.vpn_response_format,
+                    include_extension=(status.reply_action == "extension"),
+                )
+
+                if settings.vpn_response_format == "qr":
                     if image is not None:
                         await message.answer_photo(
                             photo=image,
@@ -331,25 +338,17 @@ async def handle_text_menu(
                             reply_markup=reply_markup,
                         )
 
-                if settings.vpn_response_format in ("link", "both"):
+                if settings.vpn_response_format == "link":
                     payload = status.live_payload or str(
                         (status.registration or {}).get("qr_payload") or ""
                     )
                     if payload:
-                        link_text = vpn_link_html(
-                            payload,
-                            collapsed=(settings.vpn_response_format == "both"),
-                            title=text(language, "vpn_link_title"),
-                        )
-                        if settings.vpn_response_format == "link":
-                            link_text = caption + "\n\n" + link_text
                         await message.answer(
-                            link_text,
-                            reply_markup=(
-                                reply_markup
-                                if settings.vpn_response_format == "link"
-                                else None
+                            vpn_link_html(
+                                payload,
+                                title=text(language, "vpn_link_title"),
                             ),
+                            reply_markup=reply_markup,
                         )
                 return
 

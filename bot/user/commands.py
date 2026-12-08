@@ -17,6 +17,7 @@ from bot.keyboards.main import (
     moderator_command_keyboard,
     moderator_user_keyboard,
     role_keyboard,
+    vpn_delivery_keyboard,
 )
 from bot.repositories.user_repository import UserRepository
 from bot.services.xui import XUIService, XUIServiceError
@@ -236,7 +237,7 @@ async def handle_register(
     )
     payload = str(saved.get("qr_payload") or "")
 
-    if settings.vpn_response_format in ("qr", "both"):
+    if settings.vpn_response_format == "qr":
         image = _vpn_qr_image(saved)
         if image is None:
             logger.error("QR image could not be generated for Telegram user %s", owner_id)
@@ -246,17 +247,18 @@ async def handle_register(
             lambda: message.answer_photo(
                 photo=image,
                 caption=issued_caption,
+                reply_markup=vpn_delivery_keyboard(language, "qr"),
             ),
         )
 
-    if settings.vpn_response_format in ("link", "both") and payload:
+    if settings.vpn_response_format == "link" and payload:
         await retry_telegram_call(
             lambda: message.answer(
                 vpn_link_html(
                     payload,
-                    collapsed=(settings.vpn_response_format == "both"),
                     title=text(language, "vpn_link_title"),
                 ),
+                reply_markup=vpn_delivery_keyboard(language, "link"),
             ),
         )
 

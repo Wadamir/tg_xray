@@ -4,16 +4,15 @@ from bot.utils.vpn_delivery import vpn_link_html
 def test_vpn_link_html_is_copyable_and_escapes_payload():
     payload = "vless://uuid@example.com:443?name=a&b=1"
 
-    result = vpn_link_html(payload, collapsed=False, title="Ссылка")
+    result = vpn_link_html(payload, title="Ссылка")
 
     assert "<code>vless://uuid@example.com:443?name=a&amp;b=1</code>" in result
     assert "Ссылка" in result
 
 
-def test_vpn_link_html_collapses_link_for_both_mode():
+def test_vpn_link_html_collapses_link():
     result = vpn_link_html(
         "trojan://password@example.com:443",
-        collapsed=True,
         title="VPN configuration link",
     )
 

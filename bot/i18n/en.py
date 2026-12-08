@@ -116,6 +116,8 @@ MESSAGES = {
     "vpn_usage_short": "Open a compatible VPN app (Streisand is recommended), import this QR code or configuration, select the new profile, and press Connect.\n\nFor more information about using VPN, read the “Help” section: /help",
     "vpn_help_link": "For information about using VPN, read the “Help” section: /help",
     "vpn_link_title": "VPN configuration link",
+    "vpn_get_as_link": "Get as link",
+    "vpn_get_as_qr": "Get as QR code",
     "vpn_issued": (
         "VPN configuration issued\n\n"
         "Issued at: {issued_at}\n"

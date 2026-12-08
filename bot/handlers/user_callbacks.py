@@ -7,6 +7,7 @@ from aiogram import F, Router
 from aiogram.exceptions import TelegramForbiddenError
 from aiogram.types import (
     CallbackQuery,
+    FSInputFile,
     LabeledPrice,
     Message,
     PreCheckoutQuery,
@@ -21,6 +22,7 @@ from bot.keyboards.main import (
     moderator_command_keyboard,
     moderator_user_keyboard,
     role_keyboard,
+    vpn_delivery_keyboard,
     vpn_extension_admin_keyboard,
     vpn_recreate_keyboard,
 )
@@ -35,6 +37,7 @@ from bot.services.vpn_extension_service import (
 )
 from bot.services.xui import XUIService, XUIServiceError
 from bot.utils.time_utils import format_remaining_text
+from bot.utils.vpn_delivery import vpn_link_html
 
 
 router = Router()
@@ -358,6 +361,60 @@ async def handle_vpn_extension_request(
                 extra={"telegram_id": privileged_id},
             )
     await callback.answer(text(language, "vpn_extension_requested"), show_alert=True)
+
+
+@router.callback_query(F.data.in_(("vpn_format_link", "vpn_format_qr")))
+async def handle_vpn_format_switch(
+    callback: CallbackQuery,
+    user_repository: UserRepository,
+    vpn_extension_service: VPNExtensionService,
+) -> None:
+    if callback.from_user is None or callback.message is None:
+        await callback.answer()
+        return
+
+    user = user_repository.get(callback.from_user.id)
+    if user is None:
+        await callback.answer(text("en", "choose_language_first"), show_alert=True)
+        return
+
+    language = user["language"]
+    target_format = "link" if callback.data == "vpn_format_link" else "qr"
+    status = await vpn_extension_service.get_user_vpn_status(
+        callback.from_user.id,
+    )
+    registration = status.registration or {}
+    payload = status.live_payload or str(
+        registration.get("qr_payload") or ""
+    )
+    reply_markup = vpn_delivery_keyboard(
+        language,
+        target_format,
+        include_extension=(status.reply_action == "extension"),
+    )
+
+    if target_format == "link":
+        if not payload:
+            await callback.answer(text(language, "vpn_register_error"), show_alert=True)
+            return
+        await callback.message.answer(
+            vpn_link_html(
+                payload,
+                title=text(language, "vpn_link_title"),
+            ),
+            reply_markup=reply_markup,
+        )
+    else:
+        qr_image_path = registration.get("qr_image_path")
+        if not isinstance(qr_image_path, str) or not qr_image_path:
+            await callback.answer(text(language, "vpn_register_error"), show_alert=True)
+            return
+        await callback.message.answer_photo(
+            photo=FSInputFile(qr_image_path, filename="vpn-qr.png"),
+            reply_markup=reply_markup,
+        )
+
+    await callback.answer()
 
 
 @router.pre_checkout_query()

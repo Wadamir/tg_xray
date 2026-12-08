@@ -12,6 +12,7 @@ from bot.config.settings import settings
 from bot.admin.access import is_privileged_id
 from bot.i18n import text
 from bot.keyboards.main import (
+    vpn_delivery_keyboard,
     vpn_extension_admin_keyboard,
 )
 from bot.repositories.user_repository import UserRepository
@@ -661,13 +662,14 @@ async def handle_vpn_reissue_approve(
         expires_at=saved["expires_at"],
     )
 
-    if settings.vpn_response_format in ("qr", "both"):
+    if settings.vpn_response_format == "qr":
         image = FSInputFile(saved["qr_image_path"], filename="vpn-qr.png")
         try:
             await callback.bot.send_photo(
                 chat_id=request["telegram_id"],
                 photo=image,
                 caption=reissue_caption,
+                reply_markup=vpn_delivery_keyboard(language, "qr"),
             )
         except Exception:
             logger.exception(
@@ -675,20 +677,18 @@ async def handle_vpn_reissue_approve(
                 request_id,
             )
 
-    if settings.vpn_response_format in ("link", "both"):
+    if settings.vpn_response_format == "link":
         payload = str(saved.get("qr_payload") or "")
         if payload:
             link_text = vpn_link_html(
                 payload,
-                collapsed=(settings.vpn_response_format == "both"),
                 title=text(language, "vpn_link_title"),
             )
-            if settings.vpn_response_format == "link":
-                link_text = reissue_caption + "\n\n" + link_text
             try:
                 await callback.bot.send_message(
                     chat_id=request["telegram_id"],
                     text=link_text,
+                    reply_markup=vpn_delivery_keyboard(language, "link"),
                 )
             except Exception:
                 logger.exception(

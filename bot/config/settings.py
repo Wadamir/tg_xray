@@ -295,9 +295,9 @@ class Settings(BaseSettings):
     @classmethod
     def validate_vpn_response_format(cls, value):
         normalized = str(value or "qr").strip().lower()
-        if normalized not in ("qr", "link", "both"):
+        if normalized not in ("qr", "link"):
             raise ValueError(
-                "VPN_RESPONSE_FORMAT must be one of: qr, link, both"
+                "VPN_RESPONSE_FORMAT must be one of: qr, link"
             )
         return normalized
 

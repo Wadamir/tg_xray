@@ -171,6 +171,38 @@ def vpn_extension_keyboard(language: str) -> InlineKeyboardMarkup:
     )
 
 
+def vpn_delivery_keyboard(
+    language: str,
+    current_format: str,
+    include_extension: bool = False,
+) -> InlineKeyboardMarkup:
+    rows = [
+        [
+            InlineKeyboardButton(
+                text=text(
+                    language,
+                    "vpn_get_as_link"
+                    if current_format == "qr"
+                    else "vpn_get_as_qr",
+                ),
+                callback_data=(
+                    "vpn_format_link"
+                    if current_format == "qr"
+                    else "vpn_format_qr"
+                ),
+            )
+        ]
+    ]
+    if include_extension:
+        rows.append([
+            InlineKeyboardButton(
+                text=text(language, "vpn_request_extension"),
+                callback_data="vpn_request_extension",
+            )
+        ])
+    return InlineKeyboardMarkup(inline_keyboard=rows)
+
+
 def vpn_extension_admin_keyboard(request_id: int) -> InlineKeyboardMarkup:
     expand_buttons = [
         InlineKeyboardButton(
