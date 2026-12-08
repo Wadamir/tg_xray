@@ -232,6 +232,10 @@ The settings module converts `XUI_EXPAND_*` into an `allowed_hours` tuple and
 | `XUI_LIMIT_HWID` | Maximum simultaneous HWID/IPs for new clients |
 | `XUI_CLIENTS_CACHE_TTL_SECONDS` | Client-list cache TTL in seconds; default `20`, `0` disables cache |
 
+`XUI_API_TOKEN` is the preferred authentication method. If it is configured and valid, the bot uses it as a Bearer token and does not use `XUI_USERNAME` or `XUI_PASSWORD`.
+
+`XUI_USERNAME` and `XUI_PASSWORD` are an optional fallback for panels that do not provide an API token. The fallback uses a regular panel login and does not support accounts with 2FA. Leave both variables empty when using `XUI_API_TOKEN`.
+
 Example:
 
 ```ini
