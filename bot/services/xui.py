@@ -714,6 +714,28 @@ class XUIService:
             return tg_id_matches[0]
         return None
 
+    async def wait_for_client_state(
+        self,
+        client_id: str,
+        telegram_id: int,
+        *,
+        present: bool,
+        attempts: int = 6,
+        delay_seconds: float = 0.25,
+    ) -> bool:
+        for attempt in range(attempts):
+            await self.invalidate_clients_cache()
+            client = await self.get_client_state(
+                client_id,
+                telegram_id,
+                allow_fallback=False,
+            )
+            if (client is not None) == present:
+                return True
+            if attempt + 1 < attempts:
+                await asyncio.sleep(delay_seconds)
+        return False
+
     async def get_client_links(self, email: str) -> list[str]:
         session = await self._get_session()
         await self._discover_base_path(session)

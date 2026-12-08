@@ -61,6 +61,27 @@ class XUIClientCacheTests(unittest.IsolatedAsyncioTestCase):
 
         self.assertIsNone(client)
 
+    async def test_wait_for_client_state_retries_until_visible(self):
+        xui = XUIService(
+            panel_url="https://127.0.0.1:8443/panel/",
+            api_token="test",
+        )
+        xui.invalidate_clients_cache = AsyncMock()
+        xui.get_client_state = AsyncMock(
+            side_effect=[None, {"id": "new-client"}]
+        )
+
+        visible = await xui.wait_for_client_state(
+            "new-client",
+            123,
+            present=True,
+            attempts=3,
+            delay_seconds=0,
+        )
+
+        self.assertTrue(visible)
+        self.assertEqual(xui.get_client_state.await_count, 2)
+
     async def test_delete_clients_for_telegram_keeps_no_duplicates(self):
         xui = XUIService(
             panel_url="https://127.0.0.1:8443/panel/",

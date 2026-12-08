@@ -486,13 +486,12 @@ async def handle_vpn_reissue_approve(
         new_email = str(new_registration.get("email") or "").strip()
         new_client_id = str(new_registration.get("xui_client_id") or "").strip()
 
-        await xui_service.invalidate_clients_cache()
-        new_client_after_creation = await xui_service.get_client_state(
+        new_client_created = await xui_service.wait_for_client_state(
             new_client_id,
             request["telegram_id"],
-            allow_fallback=False,
+            present=True,
         )
-        if new_client_after_creation is None:
+        if not new_client_created:
             if new_email:
                 try:
                     await xui_service.delete_client(new_email)
@@ -545,26 +544,25 @@ async def handle_vpn_reissue_approve(
             )
             return
 
-        await xui_service.invalidate_clients_cache()
-        old_client_after_cleanup = await xui_service.get_client_state(
+        old_client_removed = await xui_service.wait_for_client_state(
             registration["xui_client_id"],
             request["telegram_id"],
-            allow_fallback=False,
+            present=False,
         )
-        new_client_after_cleanup = await xui_service.get_client_state(
+        new_client_after_cleanup = await xui_service.wait_for_client_state(
             new_client_id,
             request["telegram_id"],
-            allow_fallback=False,
+            present=True,
         )
-        if old_client_after_cleanup is not None or new_client_after_cleanup is None:
-            if old_client_after_cleanup is not None:
+        if not old_client_removed or not new_client_after_cleanup:
+            if not old_client_removed:
                 logger.error(
                     "Old 3X-UI client is still visible after reissue deletion: "
                     "request_id=%s old_email=%s",
                     request_id,
                     old_email,
                 )
-            if new_client_after_cleanup is None:
+            if not new_client_after_cleanup:
                 logger.error(
                     "Replacement 3X-UI client is missing after reissue "
                     "cleanup: request_id=%s new_email=%s",
