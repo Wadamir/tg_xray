@@ -174,7 +174,6 @@ async def handle_register(
 
     issued_at = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
     try:
-        await xui_service.delete_clients_for_telegram(owner_id)
         registration = await xui_service.create_registration(
             telegram_id=owner_id,
             first_name=user["first_name"],
@@ -184,6 +183,10 @@ async def handle_register(
             storage_path=settings.db_path,
             issued_at=issued_at,
             duration_days=settings.vpn_duration_days,
+        )
+        await xui_service.delete_clients_for_telegram(
+            owner_id,
+            keep_client_id=registration["xui_client_id"],
         )
         old_registration = await asyncio.to_thread(
             user_repository.latest_vpn_registration,

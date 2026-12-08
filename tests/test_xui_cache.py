@@ -41,6 +41,24 @@ class XUIClientCacheTests(unittest.IsolatedAsyncioTestCase):
 
         self.assertIsNone(client)
 
+    async def test_get_client_state_fallback_ignores_manual_client_email(self):
+        xui = XUIService(
+            panel_url="https://127.0.0.1:8443/panel/",
+            api_token="test",
+            clients_cache_ttl_seconds=20,
+        )
+        xui._fetch_client_usage = AsyncMock(return_value=[{
+            "id": "manual-client",
+            "tgId": 123,
+            "email": "vip-manual",
+            "expiryTime": 2000000000000,
+            "enable": True,
+        }])
+
+        client = await xui.get_client_state("missing-client", 123)
+
+        self.assertIsNone(client)
+
     async def test_get_client_state_strict_rejects_replacement_fallback(self):
         xui = XUIService(
             panel_url="https://127.0.0.1:8443/panel/",
@@ -90,6 +108,7 @@ class XUIClientCacheTests(unittest.IsolatedAsyncioTestCase):
         xui.list_client_usage = AsyncMock(return_value=[
             {"tgId": 123, "email": "tg_123_old", "id": "old-1"},
             {"tgId": "123", "email": "tg_123_keep", "id": "keep-1"},
+            {"tgId": 123, "email": "vip-manual", "id": "manual-1"},
             {"tgId": 456, "email": "tg_456_other", "id": "other-1"},
         ])
         xui.delete_client = AsyncMock()

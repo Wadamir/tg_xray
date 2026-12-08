@@ -94,6 +94,10 @@ class XUIService:
             f"{uuid.uuid4().hex[:8]}"
         )
 
+    @staticmethod
+    def is_bot_client_email(telegram_id: int, email: str) -> bool:
+        return email.strip().startswith(f"tg_{telegram_id}_")
+
     async def _get_session(self) -> aiohttp.ClientSession:
         async with self._session_lock:
             if self._session is None or self._session.closed:
@@ -707,7 +711,11 @@ class XUIService:
             )
             if any(str(candidate or "") == client_id for candidate in candidates):
                 return client
-            if str(client.get("tgId") or "") == telegram_id_text:
+            email = str(client.get("email") or "").strip()
+            if (
+                str(client.get("tgId") or "") == telegram_id_text
+                and self.is_bot_client_email(telegram_id, email)
+            ):
                 tg_id_matches.append(client)
 
         if allow_fallback and len(tg_id_matches) == 1:
@@ -878,6 +886,9 @@ class XUIService:
         for client in walk(clients):
             if str(client.get("tgId") or "") != str(telegram_id):
                 continue
+            email = str(client.get("email") or "").strip()
+            if not email or not self.is_bot_client_email(telegram_id, email):
+                continue
             candidates = (
                 client.get("id"),
                 client.get("password"),
@@ -890,8 +901,7 @@ class XUIService:
                 for candidate in candidates
             ):
                 continue
-            email = str(client.get("email") or "").strip()
-            if not email or email in seen_emails:
+            if email in seen_emails:
                 continue
             seen_emails.add(email)
             await self.delete_client(email, invalidate_cache=False)
