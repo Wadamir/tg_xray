@@ -41,7 +41,6 @@ from bot.services.xui import XUIService
 from bot.utils.telegram_retry import retry_telegram_call
 from bot.utils.time_utils import format_remaining_text
 from bot.utils.vpn_delivery import vpn_link_html
-from bot.config.settings import settings
 from bot.user.commands import (
     AdminMessageStates,
     _ensure_registered,
@@ -339,6 +338,11 @@ async def handle_text_menu(
                             caption=caption,
                             reply_markup=reply_markup,
                         )
+                    else:
+                        await message.answer(
+                            text(language, "vpn_qr_expired"),
+                            reply_markup=reply_markup,
+                        )
 
                 if settings.vpn_response_format == "link":
                     payload = status.live_payload or str(
@@ -352,6 +356,11 @@ async def handle_text_menu(
                                 payload,
                                 title=text(language, "vpn_link_title"),
                             ),
+                            reply_markup=reply_markup,
+                        )
+                    else:
+                        await message.answer(
+                            text(language, "vpn_qr_expired"),
                             reply_markup=reply_markup,
                         )
                 return

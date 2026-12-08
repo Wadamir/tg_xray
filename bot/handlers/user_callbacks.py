@@ -6,8 +6,8 @@ import aiohttp
 from aiogram import F, Router
 from aiogram.exceptions import TelegramForbiddenError
 from aiogram.types import (
+    BufferedInputFile,
     CallbackQuery,
-    FSInputFile,
     LabeledPrice,
     Message,
     PreCheckoutQuery,
@@ -24,6 +24,7 @@ from bot.keyboards.main import (
     role_keyboard,
     vpn_delivery_keyboard,
     vpn_extension_admin_keyboard,
+    vpn_extension_keyboard,
     vpn_recreate_keyboard,
 )
 from bot.repositories.user_repository import UserRepository
@@ -35,7 +36,7 @@ from bot.services.vpn_extension_service import (
     MissingVPNRegistration,
     VPNExtensionService,
 )
-from bot.services.xui import XUIService, XUIServiceError
+from bot.services.xui import XUIService, XUIServiceError, render_qr_payload
 from bot.utils.time_utils import format_remaining_text
 from bot.utils.vpn_delivery import vpn_link_html
 
@@ -368,6 +369,7 @@ async def handle_vpn_format_switch(
     callback: CallbackQuery,
     user_repository: UserRepository,
     vpn_extension_service: VPNExtensionService,
+    xui_service: XUIService,
 ) -> None:
     if callback.from_user is None or callback.message is None:
         await callback.answer()
@@ -384,6 +386,64 @@ async def handle_vpn_format_switch(
         callback.from_user.id,
     )
     registration = status.registration or {}
+    if status.kind != "active":
+        if status.kind == "lookup_failed":
+            await callback.answer(
+                text(language, "vpn_register_error"),
+                show_alert=True,
+            )
+            return
+        if status.kind == "recreate":
+            await callback.message.answer(
+                text(language, "vpn_recreate_prompt"),
+                reply_markup=vpn_recreate_keyboard(language),
+            )
+            await callback.answer()
+            return
+        if status.kind == "missing":
+            from bot.user.commands import handle_register
+
+            await handle_register(
+                callback.message,
+                user_repository,
+                xui_service,
+            )
+            await callback.answer()
+            return
+
+        caption = text(language, "vpn_qr_expired")
+        reply_markup = None
+        if status.decline_available_at is not None:
+            now = datetime.now(timezone.utc)
+            if status.decline_available_at > now:
+                remaining = status.decline_available_at - now
+                caption += "\n\n" + text(
+                    language,
+                    "vpn_extension_declined_wait",
+                    remaining=format_remaining_text(
+                        language,
+                        remaining.total_seconds(),
+                    ),
+                )
+        elif status.reply_action == "extension":
+            reply_markup = vpn_extension_keyboard(language)
+        elif (
+            status.pending_status not in (None, "approved")
+            and status.pending_requested_at
+        ):
+            caption += "\n\n" + text(
+                language,
+                "vpn_extension_sent",
+                requested_at=status.pending_requested_at,
+            )
+        caption += "\n\n" + text(language, "vpn_help_link")
+        await callback.message.answer(
+            caption,
+            reply_markup=reply_markup,
+        )
+        await callback.answer()
+        return
+
     payload = status.live_payload or str(
         registration.get("qr_payload") or ""
     )
@@ -428,15 +488,28 @@ async def handle_vpn_format_switch(
             reply_markup=reply_markup,
         )
     else:
-        qr_image_path = registration.get("qr_image_path")
-        if not isinstance(qr_image_path, str) or not qr_image_path:
+        if not payload:
             await callback.answer(text(language, "vpn_register_error"), show_alert=True)
             return
-        await callback.message.answer_photo(
-            photo=FSInputFile(qr_image_path, filename="vpn-qr.png"),
-            caption=status_caption or None,
-            reply_markup=reply_markup,
-        )
+        try:
+            await callback.message.answer_photo(
+                photo=BufferedInputFile(
+                    render_qr_payload(payload),
+                    filename="vpn-qr.png",
+                ),
+                caption=status_caption or None,
+                reply_markup=reply_markup,
+            )
+        except Exception:
+            logger.exception(
+                "Could not send VPN QR for telegram_id=%s",
+                callback.from_user.id,
+            )
+            await callback.answer(
+                text(language, "vpn_register_error"),
+                show_alert=True,
+            )
+            return
 
     await callback.answer()
 

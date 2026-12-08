@@ -13,7 +13,6 @@ from bot.services.xui import XUIServiceError
 class FakeUserRepository:
     def __init__(self):
         self.request = None
-        self.reissue_request = None
         self.registration = {
             "id": 10,
             "telegram_id": 123,
@@ -91,8 +90,6 @@ class FakeUserRepository:
     def latest_extension_request(self, telegram_id):
         return None
 
-    def latest_reissue_request(self, telegram_id):
-        return self.reissue_request
 
 
 class VPNExtensionServiceTests(unittest.IsolatedAsyncioTestCase):

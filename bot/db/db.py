@@ -26,6 +26,7 @@ class Database:
             connection.execute("PRAGMA journal_mode=WAL")
             connection.execute("PRAGMA synchronous=NORMAL")
             connection.execute("PRAGMA foreign_keys=ON")
+            connection.execute("DROP TABLE IF EXISTS vpn_reissue_requests")
             connection.execute(
                 """
                 CREATE TABLE IF NOT EXISTS users (
@@ -112,24 +113,6 @@ class Database:
                     "UPDATE vpn_registrations SET expires_at = ? WHERE id = ?",
                     (expires_at, legacy_row["id"]),
                 )
-            connection.execute(
-                """
-                CREATE TABLE IF NOT EXISTS vpn_reissue_requests (
-                    id INTEGER PRIMARY KEY AUTOINCREMENT,
-                    telegram_id INTEGER NOT NULL,
-                    vpn_registration_id INTEGER NOT NULL,
-                    xui_client_id TEXT NOT NULL,
-                    requested_at TEXT NOT NULL,
-                    status TEXT NOT NULL DEFAULT 'pending',
-                    handled_at TEXT NOT NULL DEFAULT '',
-                    handled_by INTEGER,
-                    admin_chat_id INTEGER,
-                    admin_message_id INTEGER,
-                    FOREIGN KEY (telegram_id) REFERENCES users(telegram_id),
-                    FOREIGN KEY (vpn_registration_id) REFERENCES vpn_registrations(id)
-                )
-                """
-            )
             connection.execute(
                 """
                 CREATE TABLE IF NOT EXISTS user_visits (

@@ -20,8 +20,7 @@ from qrcode.constants import ERROR_CORRECT_L
 logger = logging.getLogger(__name__)
 
 
-def save_qr_payload(payload: str, qr_path: Path) -> None:
-    qr_path.parent.mkdir(parents=True, exist_ok=True)
+def render_qr_payload(payload: str) -> bytes:
     qr = qrcode.QRCode(
         version=None,
         error_correction=ERROR_CORRECT_L,
@@ -32,7 +31,12 @@ def save_qr_payload(payload: str, qr_path: Path) -> None:
     qr.make(fit=True)
     buffer = io.BytesIO()
     qr.make_image().save(buffer)
-    qr_path.write_bytes(buffer.getvalue())
+    return buffer.getvalue()
+
+
+def save_qr_payload(payload: str, qr_path: Path) -> None:
+    qr_path.parent.mkdir(parents=True, exist_ok=True)
+    qr_path.write_bytes(render_qr_payload(payload))
 
 
 class XUIServiceError(RuntimeError):

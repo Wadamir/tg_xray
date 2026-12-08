@@ -186,10 +186,17 @@ async def handle_register(
             issued_at=issued_at,
             duration_days=settings.vpn_duration_days,
         )
-        await xui_service.delete_clients_for_telegram(
-            owner_id,
-            keep_client_id=registration["xui_client_id"],
-        )
+        try:
+            await xui_service.delete_clients_for_telegram(
+                owner_id,
+                keep_client_id=registration["xui_client_id"],
+            )
+        except (XUIServiceError, aiohttp.ClientError, TimeoutError):
+            logger.exception(
+                "Could not clean up old VPN clients after creating a new key "
+                "for Telegram user %s",
+                owner_id,
+            )
         old_registration = await asyncio.to_thread(
             user_repository.latest_vpn_registration,
             owner_id,
@@ -262,6 +269,15 @@ async def handle_register(
                     payload,
                     title=text(language, "vpn_link_title"),
                 ),
+                reply_markup=vpn_delivery_keyboard(language, "link"),
+            ),
+        )
+        return
+
+    if settings.vpn_response_format == "link":
+        await retry_telegram_call(
+            lambda: message.answer(
+                text(language, "vpn_qr_expired"),
                 reply_markup=vpn_delivery_keyboard(language, "link"),
             ),
         )
