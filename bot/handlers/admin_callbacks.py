@@ -486,19 +486,42 @@ async def handle_vpn_reissue_approve(
         new_email = str(new_registration.get("email") or "").strip()
         new_client_id = str(new_registration.get("xui_client_id") or "").strip()
 
-        try:
-            await xui_service.delete_clients_for_telegram(
+        await xui_service.invalidate_clients_cache()
+        new_client_after_creation = await xui_service.get_client_state(
+            new_client_id,
+            request["telegram_id"],
+            allow_fallback=False,
+        )
+        if new_client_after_creation is None:
+            if new_email:
+                try:
+                    await xui_service.delete_client(new_email)
+                except (XUIServiceError, aiohttp.ClientError, TimeoutError):
+                    logger.exception(
+                        "Could not remove replacement 3X-UI client because "
+                        "it was not visible after creation: request_id=%s "
+                        "new_email=%s",
+                        request_id,
+                        new_email,
+                    )
+            user_repository.release_reissue_request(request_id)
+            await _notify_reissue_failure(
+                callback.bot,
                 request["telegram_id"],
-                keep_client_id=new_client_id,
+                owner["language"],
             )
-            await xui_service.invalidate_clients_cache()
-            old_client_after_cleanup = await xui_service.get_client_state(
-                registration["xui_client_id"],
-                request["telegram_id"],
+            await callback.answer(
+                text("ru", "vpn_reissue_failed"),
+                show_alert=True,
             )
-        except (XUIServiceError, aiohttp.ClientError, TimeoutError):
-            old_client_after_cleanup = old_client
-        if old_client_after_cleanup is not None:
+            return
+
+        old_deleted = await _revoke_old_reissue_client(
+            xui_service,
+            old_email,
+            request_id,
+        )
+        if not old_deleted:
             if new_email:
                 try:
                     await xui_service.delete_client(new_email)
@@ -506,6 +529,55 @@ async def handle_vpn_reissue_approve(
                     logger.exception(
                         "Could not remove replacement 3X-UI client after "
                         "old-client deletion failure: request_id=%s "
+                        "new_email=%s",
+                        request_id,
+                        new_email,
+                    )
+            user_repository.release_reissue_request(request_id)
+            await _notify_reissue_failure(
+                callback.bot,
+                request["telegram_id"],
+                owner["language"],
+            )
+            await callback.answer(
+                text("ru", "vpn_reissue_failed"),
+                show_alert=True,
+            )
+            return
+
+        await xui_service.invalidate_clients_cache()
+        old_client_after_cleanup = await xui_service.get_client_state(
+            registration["xui_client_id"],
+            request["telegram_id"],
+            allow_fallback=False,
+        )
+        new_client_after_cleanup = await xui_service.get_client_state(
+            new_client_id,
+            request["telegram_id"],
+            allow_fallback=False,
+        )
+        if old_client_after_cleanup is not None or new_client_after_cleanup is None:
+            if old_client_after_cleanup is not None:
+                logger.error(
+                    "Old 3X-UI client is still visible after reissue deletion: "
+                    "request_id=%s old_email=%s",
+                    request_id,
+                    old_email,
+                )
+            if new_client_after_cleanup is None:
+                logger.error(
+                    "Replacement 3X-UI client is missing after reissue "
+                    "cleanup: request_id=%s new_email=%s",
+                    request_id,
+                    new_email,
+                )
+            if new_email:
+                try:
+                    await xui_service.delete_client(new_email)
+                except (XUIServiceError, aiohttp.ClientError, TimeoutError):
+                    logger.exception(
+                        "Could not remove replacement 3X-UI client after "
+                        "cleanup verification failure: request_id=%s "
                         "new_email=%s",
                         request_id,
                         new_email,

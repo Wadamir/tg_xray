@@ -41,6 +41,26 @@ class XUIClientCacheTests(unittest.IsolatedAsyncioTestCase):
 
         self.assertIsNone(client)
 
+    async def test_get_client_state_strict_rejects_replacement_fallback(self):
+        xui = XUIService(
+            panel_url="https://127.0.0.1:8443/panel/",
+            api_token="test",
+            clients_cache_ttl_seconds=20,
+        )
+        xui._fetch_client_usage = AsyncMock(return_value=[{
+            "id": "replacement-client",
+            "tgId": 123,
+            "email": "tg_123_replacement",
+        }])
+
+        client = await xui.get_client_state(
+            "old-client",
+            123,
+            allow_fallback=False,
+        )
+
+        self.assertIsNone(client)
+
     async def test_delete_clients_for_telegram_keeps_no_duplicates(self):
         xui = XUIService(
             panel_url="https://127.0.0.1:8443/panel/",

@@ -667,6 +667,8 @@ class XUIService:
         self,
         client_id: str,
         telegram_id: int,
+        *,
+        allow_fallback: bool = True,
     ) -> dict | None:
         clients = await self.list_client_usage()
         telegram_id_text = str(telegram_id)
@@ -708,7 +710,7 @@ class XUIService:
             if str(client.get("tgId") or "") == telegram_id_text:
                 tg_id_matches.append(client)
 
-        if len(tg_id_matches) == 1:
+        if allow_fallback and len(tg_id_matches) == 1:
             return tg_id_matches[0]
         return None
 
