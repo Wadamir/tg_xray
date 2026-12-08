@@ -381,7 +381,15 @@ async def handle_vpn_reissue_request(
         return
 
     latest = user_repository.latest_reissue_request(callback.from_user.id)
-    if latest and latest["status"] == "pending":
+    if (
+        latest
+        and latest["status"] == "pending"
+        and str(latest.get("xui_client_id") or "") == str(
+            registration["xui_client_id"]
+        )
+        and int(latest.get("vpn_registration_id") or 0)
+        == int(registration["id"])
+    ):
         await callback.answer(text(language, "vpn_reissue_pending"), show_alert=True)
         return
 
