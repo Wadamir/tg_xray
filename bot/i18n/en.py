@@ -7,7 +7,7 @@ MESSAGES = {
     "remaining_minutes": "{minutes} min",
     "language_flag": LANGUAGE_FLAG,
     "language_name": LANGUAGE_NAME,
-    "language_prompt": "Hello! Choose your language:\n\nПривет! Выберите язык:",
+    "language_prompt": "Hello! Choose your language:",
     "language_ru": "Russian",
     "language_en": "English",
     "hello": "👋 Hello, {name}! Selected language: {selected_language}.\nI am your 🏴‍☠️ pirate VPN assistant! For information about using VPN, read the “Help” section: /help",
