@@ -187,12 +187,15 @@ class VPNExtensionServiceTests(unittest.IsolatedAsyncioTestCase):
 
     async def test_saved_target_is_recalculated_for_different_admin_choice(self):
         live_expiry_ms = int(
-            (self.now + timedelta(hours=48)).timestamp() * 1000
+            (self.now + timedelta(hours=72)).timestamp() * 1000
         )
         target_24_ms = int(
             (self.now + timedelta(hours=72)).timestamp() * 1000
         )
-        self.repo.request["base_expiry_ms"] = live_expiry_ms
+        base_expiry_ms = int(
+            (self.now + timedelta(hours=48)).timestamp() * 1000
+        )
+        self.repo.request["base_expiry_ms"] = base_expiry_ms
         self.repo.request["target_expiry_ms"] = target_24_ms
         self.xui.get_client_state = AsyncMock(
             side_effect=[
@@ -215,6 +218,11 @@ class VPNExtensionServiceTests(unittest.IsolatedAsyncioTestCase):
         args = self.xui.extend_client.await_args.kwargs
         self.assertEqual(
             args["expiry_time_ms"],
+            int((self.now + timedelta(hours=216)).timestamp() * 1000),
+        )
+        self.assertEqual(self.repo.request["base_expiry_ms"], base_expiry_ms)
+        self.assertEqual(
+            self.repo.request["target_expiry_ms"],
             int((self.now + timedelta(hours=216)).timestamp() * 1000),
         )
         self.assertEqual(approval.expires_at, self.now + timedelta(hours=216))

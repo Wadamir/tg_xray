@@ -462,7 +462,16 @@ class VPNExtensionService:
                     raise
                 if cleared is None:
                     raise XUIServiceError("Could not clear stale extension target")
-                base_expiry = live_expiry if live_expiry and live_expiry > now else now
+                if (
+                    abs(live_expiry_ms - saved_target_ms) <= 1000
+                    and saved_base_ms > 0
+                ):
+                    base_expiry = datetime.fromtimestamp(
+                        saved_base_ms / 1000,
+                        timezone.utc,
+                    )
+                else:
+                    base_expiry = live_expiry if live_expiry and live_expiry > now else now
                 new_expiry = base_expiry + timedelta(hours=hours)
                 new_expiry_ms = int(new_expiry.timestamp() * 1000)
                 base_expiry_ms = int(base_expiry.timestamp() * 1000)
