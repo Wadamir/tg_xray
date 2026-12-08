@@ -133,24 +133,6 @@ MESSAGES = {
         "Истекает: {expires_at}"
     ),
     "vpn_request_extension": "Запросить продление",
-    "vpn_request_reissue": "Запросить перевыпуск",
-    "vpn_reissue_requested": "Запрос на перевыпуск отправлен.",
-    "vpn_reissue_pending": "Запрос на перевыпуск уже отправлен.",
-    "vpn_reissue_notification": (
-        "Запрос на перевыпуск QR-кода\n"
-        "Пользователь: {name} (ID: <code>{telegram_id}</code>)\n"
-        "Username: {username}\n"
-        "До истечения текущего QR-кода осталось: {remaining}\n"
-        "Запрос отправлен: {requested_at}"
-    ),
-    "vpn_reissue_approved": "QR-код перевыпущен.\nНовый срок окончания действия: {expires_at}",
-    "vpn_reissue_admin_approved": "QR-код перевыпущен для {name} (TG: <code>{telegram_id}</code>).",
-    "vpn_reissue_declined": "Запрос на перевыпуск QR-кода отклонён.",
-    "vpn_reissue_admin_reissued_alert": "QR-код перевыпущен",
-    "vpn_reissue_old_key_disabled": "\n⚠️ Старый ключ ({old_email}) не удалён, но отключён в панели. Проверьте панель.",
-    "vpn_reissue_old_key_manual": "\n⚠️ Старый ключ ({old_email}) не удалось ни удалить, ни отключить — удалите его в панели вручную.",
-    "vpn_reissue_declined_alert": "Перевыпуск отклонён",
-    "vpn_reissue_failed": "Не удалось пересоздать QR-код, попробуйте позже.",
     "vpn_extension_sent": "Запрос на продление был отправлен: {requested_at}",
     "vpn_extension_requested": "Запрос на продление отправлен.",
     "vpn_extension_notification": (
@@ -191,8 +173,12 @@ MESSAGES = {
     ),
     "admin_users_empty": "Зарегистрированных пользователей нет.",
     "admin_users_title": "Зарегистрированные пользователи: {count}",
-    "admin_extension_requests": "Запросы на продление / перевыпуск",
-    "admin_extension_requests_empty": "Нерешённых запросов на продление и перевыпуск нет.",
+    "admin_extension_requests": "Запросы на продление",
+    "admin_extension_requests_empty": "Нерешённых запросов на продление нет.",
+    "admin_pending_request_row": "{emoji} #{request_id} | TG: <code>{telegram_id}</code> | {name} | отправлен: {requested_at} | осталось: {remaining}",
+    "admin_add_hours": "Добавить {hours} ч.",
+    "admin_decline": "Отклонить",
+    "admin_extension_request_button": "Продление #{request_id}",
     "admin_vpn_expired": "истек",
     "admin_vpn_lookup_failed": "не удалось получить",
     "admin_vpn_remaining": "ещё {days} дн. {hours} ч. {minutes} мин.",
@@ -261,6 +247,7 @@ MESSAGES = {
     "stats_donor_line": "{name}: {count} донат(ов), {stars} Stars",
     "stats_donors_all_title": "Все донаторы:",
     "stats_donors_today_title": "Сегодня:",
+    "stats_donors_recent_title": "Последние пожертвования:",
     "stats_expiring_empty": "Нет QR-кодов, истекающих в ближайшие 24 часа.",
     "stats_expiring_line": "• {name}: до {expires_at}",
     "stats_3xui_moderator": (

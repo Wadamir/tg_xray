@@ -9,7 +9,7 @@ The project uses [aiogram 3](https://docs.aiogram.dev/) and SQLite. It supports:
 - user registration and language selection;
 - VLESS, VMESS, Trojan, SS, and MTProto configurations;
 - QR codes and live subscription links;
-- subscription extension and reissue workflows;
+- subscription extension workflow;
 - `user`, `moderator`, and `admin` roles;
 - Telegram Stars donations;
 - support messages;
@@ -95,13 +95,11 @@ configuration. This method is implemented in `bot/services/xui.py`.
 
 ---
 
-## Extension and Reissue Requests
+## Extension Requests
 
 Users can request:
 
 - an extension of the active VPN registration;
-- a QR/re-registration reissue when the existing flow requires a new client.
-
 Extension requests have two time protections:
 
 - an approved or pending request cannot be recreated more than once per hour;
@@ -119,7 +117,7 @@ When an administrator approves an extension, the request is atomically claimed
 with `pending -> processing` before the 3X-UI API call. A second admin receives
 `ExtensionRequestConflict`, so parallel clicks cannot extend the key twice.
 
-Pending extension and reissue requests are available to privileged users
+Pending extension requests are available to privileged users
 through the admin/menu report and inline request buttons.
 
 ## Environment Variables
@@ -348,7 +346,6 @@ It handles:
 - support messages;
 - donations;
 - extension requests;
-- reissue requests;
 - limit events;
 - statistics;
 - atomic request claims;
@@ -370,7 +367,7 @@ Only the first administrator wins the race. On failure, the status is released b
 
 `bot/handlers/callbacks.py` is a router aggregator.
 
-- `user_callbacks.py` handles language, recreation, extension, reissue, and donation callbacks.
+- `user_callbacks.py` handles language, recreation, extension, and donation callbacks.
 - `admin_callbacks.py` handles approval and decline callbacks.
 - `messages.py` handles text buttons, support FSM, and fallback text input.
 
@@ -444,7 +441,6 @@ The bot loads `MESSAGES` by `LANGUAGE_CODE` and exposes `text(language, key, **v
 - user/moderator/admin menus;
 - role switching;
 - VPN extension;
-- VPN reissue;
 - donations;
 - pending-request navigation.
 
@@ -511,16 +507,6 @@ Matching is by `client.id == vpn_registrations.xui_client_id`. The real `client.
 7. It updates SQLite and the request status.
 8. API or database failures return the request to `pending` when possible.
 
-### Reissue Approval
-
-1. The old client is loaded.
-2. The real email and remaining expiry are obtained.
-3. The old client is deleted.
-4. The old registration is marked deleted.
-5. A new client is issued.
-6. The new registration and QR are saved.
-7. The reissue request becomes `approved`.
-
 ---
 
 ## SQLite Schema
@@ -535,7 +521,6 @@ Main tables:
 | `vpn_limit_events` | Traffic-limit and expiry deletion events |
 | `support_messages` | Support requests |
 | `vpn_extension_requests` | Extension requests |
-| `vpn_reissue_requests` | Reissue requests |
 | `donations` | Telegram Stars payments |
 
 Indexes include Telegram IDs for registrations and support messages, plus both request tables.
@@ -563,7 +548,6 @@ storage/db/bot.sqlite3
 - `/help`;
 - create and view VPN;
 - request extension;
-- request reissue;
 - send support messages;
 - donate via Telegram Stars.
 
@@ -584,7 +568,6 @@ operations should be guarded by the shared access helpers in
 
 - all moderator capabilities;
 - approve or decline extension requests;
-- reissue QR codes;
 - switch roles;
 - run system and user administration commands.
 

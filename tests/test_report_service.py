@@ -23,7 +23,16 @@ class FakeUserRepository:
                 }
             ],
             "today_donors": [],
-            "recent_donations": [],
+            "recent_donations": [
+                {
+                    "telegram_id": 123,
+                    "first_name": "Test",
+                    "last_name": "User",
+                    "username": "tester",
+                    "stars": 10,
+                    "created_at": "2026-12-04 18:00:00 UTC",
+                }
+            ],
         }
 
     def user_stats(self, now):
@@ -36,7 +45,7 @@ class FakeUserRepository:
             "qr_today": 2,
         }
 
-    def pending_extension_and_reissue_requests(self):
+    def pending_extension_requests(self):
         return [
             {
                 "id": 20,
@@ -75,6 +84,7 @@ class ReportServiceTests(unittest.IsolatedAsyncioTestCase):
 
         self.assertIn("30", report)
         self.assertIn("Test User", report)
+        self.assertIn("Recent donations:", report)
 
     async def test_pending_report_requests_xui_state(self):
         expiry_ms = int(
@@ -92,6 +102,8 @@ class ReportServiceTests(unittest.IsolatedAsyncioTestCase):
         report, buttons = await service.get_pending_requests_report("en")
 
         self.assertIn("#20", report)
+        self.assertIn("sent:", report)
+        self.assertIn("remaining:", report)
         self.assertEqual(buttons, [("extension", 20)])
 
 

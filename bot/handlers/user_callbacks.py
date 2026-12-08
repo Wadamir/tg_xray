@@ -22,7 +22,6 @@ from bot.keyboards.main import (
     moderator_user_keyboard,
     role_keyboard,
     vpn_extension_admin_keyboard,
-    vpn_reissue_admin_keyboard,
     vpn_recreate_keyboard,
 )
 from bot.repositories.user_repository import UserRepository
@@ -359,131 +358,6 @@ async def handle_vpn_extension_request(
                 extra={"telegram_id": privileged_id},
             )
     await callback.answer(text(language, "vpn_extension_requested"), show_alert=True)
-
-
-@router.callback_query(F.data == "vpn_request_reissue")
-async def handle_vpn_reissue_request(
-    callback: CallbackQuery,
-    user_repository: UserRepository,
-    xui_service: XUIService,
-) -> None:
-    if callback.from_user is None or callback.message is None:
-        await callback.answer()
-        return
-    user = user_repository.get(callback.from_user.id)
-    if user is None:
-        await callback.answer(text("en", "choose_language_first"), show_alert=True)
-        return
-    language = user["language"]
-    registration = user_repository.latest_vpn_registration(callback.from_user.id)
-    if registration is None:
-        await callback.answer(text(language, "vpn_status_none"), show_alert=True)
-        return
-
-    latest = user_repository.latest_reissue_request(callback.from_user.id)
-    if (
-        latest
-        and latest["status"] == "pending"
-        and str(latest.get("xui_client_id") or "") == str(
-            registration["xui_client_id"]
-        )
-        and int(latest.get("vpn_registration_id") or 0)
-        == int(registration["id"])
-    ):
-        await callback.answer(text(language, "vpn_reissue_pending"), show_alert=True)
-        return
-
-    now = datetime.now(timezone.utc)
-    try:
-        client = await xui_service.get_client_state(
-            registration["xui_client_id"],
-            callback.from_user.id,
-        )
-    except (XUIServiceError, aiohttp.ClientError, TimeoutError):
-        await callback.answer(text(language, "vpn_register_error"), show_alert=True)
-        return
-    if client is None:
-        await callback.answer(text(language, "vpn_qr_expired"), show_alert=True)
-        return
-
-    expiry_ms = int(client.get("expiryTime", 0) or 0)
-    if expiry_ms <= 0:
-        expires_at = None
-        remaining_text = "∞"
-    else:
-        expires_at = datetime.fromtimestamp(expiry_ms / 1000, timezone.utc)
-        remaining_seconds = max((expires_at - now).total_seconds(), 0)
-        if remaining_seconds <= 24 * 3600:
-            await callback.answer(
-                text(language, "vpn_request_extension"),
-                show_alert=True,
-            )
-            return
-        remaining_text = text(
-            language,
-            "admin_vpn_remaining",
-            days=int(remaining_seconds // 86400),
-            hours=int((remaining_seconds % 86400) // 3600),
-            minutes=int((remaining_seconds % 3600) // 60),
-        )
-
-    requested_at = now.strftime("%Y-%m-%d %H:%M:%S UTC")
-    saved = user_repository.create_reissue_request(
-        telegram_id=callback.from_user.id,
-        vpn_registration_id=registration["id"],
-        xui_client_id=registration["xui_client_id"],
-        requested_at=requested_at,
-    )
-    if saved is None:
-        await callback.answer(text(language, "vpn_extension_failed"), show_alert=True)
-        return
-
-    name = " ".join(
-        part
-        for part in (user.get("first_name"), user.get("last_name"))
-        if part
-    )
-    if not name:
-        name = f"@{user['username']}" if user.get("username") else str(user["telegram_id"])
-    username = f"@{escape(user['username'])}" if user.get("username") else text(language, "not_specified")
-    privileged_ids = list(
-        dict.fromkeys(
-            ([settings.bot_admin_id] if settings.bot_admin_id is not None else [])
-            + settings.bot_moderator_ids
-        )
-    )
-    for index, privileged_id in enumerate(privileged_ids):
-        try:
-            admin_message = await callback.bot.send_message(
-                chat_id=privileged_id,
-                text=text(
-                    language,
-                    "vpn_reissue_notification",
-                    name=escape(name),
-                    telegram_id=user["telegram_id"],
-                    username=username,
-                    remaining=remaining_text,
-                    requested_at=requested_at,
-                ),
-                reply_markup=vpn_reissue_admin_keyboard(saved["id"]),
-            )
-            if index == 0:
-                user_repository.save_reissue_admin_message(
-                    saved["id"],
-                    privileged_id,
-                    admin_message.message_id,
-                )
-        except TelegramForbiddenError:
-            logger.warning(
-                "Privileged recipient blocked the bot",
-                extra={"telegram_id": privileged_id},
-            )
-        except Exception:
-            logger.exception(
-                "Could not notify privileged recipient",
-                extra={"telegram_id": privileged_id},
-            )
-    await callback.answer(text(language, "vpn_reissue_requested"), show_alert=True)
 
 
 @router.pre_checkout_query()

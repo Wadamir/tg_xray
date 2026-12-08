@@ -37,7 +37,7 @@ class ReportService:
         self,
         language: str,
     ) -> tuple[str, list[tuple[str, int]]]:
-        requests = self.user_repository.pending_extension_and_reissue_requests()
+        requests = self.user_repository.pending_extension_requests()
         if not requests:
             return text(language, "admin_extension_requests_empty"), []
 
@@ -47,7 +47,7 @@ class ReportService:
 
         for request in requests:
             request_type = request["request_type"]
-            emoji = "🟦" if request_type == "extension" else "🟨"
+            emoji = "🟦"
             request_buttons.append((request_type, request["id"]))
             name = " ".join(
                 part
@@ -82,9 +82,16 @@ class ReportService:
                 remaining = text(language, "admin_vpn_lookup_failed")
 
             lines.append(
-                f"{emoji} #{request['id']} | TG: <code>{request['telegram_id']}</code> | "
-                f"{escape(name)} | отправлен: {request['requested_at']} | "
-                f"осталось: {remaining}"
+                text(
+                    language,
+                    "admin_pending_request_row",
+                    emoji=emoji,
+                    request_id=request["id"],
+                    telegram_id=request["telegram_id"],
+                    name=escape(name),
+                    requested_at=request["requested_at"],
+                    remaining=remaining,
+                )
             )
 
         return "\n".join(lines), request_buttons
@@ -138,7 +145,7 @@ class ReportService:
             donors_parts.append("\n" + text(language, "stats_donors_today_title"))
             donors_parts.extend(today_lines)
         if recent_lines:
-            donors_parts.append("\nПоследние пожертвования:")
+            donors_parts.append("\n" + text(language, "stats_donors_recent_title"))
             donors_parts.extend(recent_lines)
 
         return text(

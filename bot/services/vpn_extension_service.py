@@ -255,20 +255,6 @@ class VPNExtensionService:
                     or latest_extension_at + timedelta(hours=1) <= now
                 ):
                     reply_action = "extension"
-            else:
-                latest_reissue = self.user_repository.latest_reissue_request(
-                    telegram_id
-                )
-                pending_reissue_matches_registration = (
-                    latest_reissue is not None
-                    and latest_reissue["status"] == "pending"
-                    and str(latest_reissue.get("xui_client_id") or "")
-                    == str(registration["xui_client_id"])
-                    and int(latest_reissue.get("vpn_registration_id") or 0)
-                    == int(registration["id"])
-                )
-                if not pending_reissue_matches_registration:
-                    reply_action = "reissue"
         else:
             if (
                 decline_available_at is None

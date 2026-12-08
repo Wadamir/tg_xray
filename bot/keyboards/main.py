@@ -171,23 +171,10 @@ def vpn_extension_keyboard(language: str) -> InlineKeyboardMarkup:
     )
 
 
-def vpn_reissue_keyboard(language: str) -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(
-        inline_keyboard=[
-            [
-                InlineKeyboardButton(
-                    text=text(language, "vpn_request_reissue"),
-                    callback_data="vpn_request_reissue",
-                )
-            ]
-        ]
-    )
-
-
 def vpn_extension_admin_keyboard(request_id: int) -> InlineKeyboardMarkup:
     expand_buttons = [
         InlineKeyboardButton(
-            text=f"Добавить {hours} ч.",
+            text=text("ru", "admin_add_hours", hours=hours),
             callback_data=f"vpn_extend_{hours}:{request_id}",
         )
         for hours in settings.xui_expand_hours
@@ -198,28 +185,11 @@ def vpn_extension_admin_keyboard(request_id: int) -> InlineKeyboardMarkup:
     ]
     rows.append([
         InlineKeyboardButton(
-            text="Decline",
+            text=text("ru", "admin_decline"),
             callback_data=f"vpn_decline:{request_id}",
         )
     ])
     return InlineKeyboardMarkup(inline_keyboard=rows)
-
-
-def vpn_reissue_admin_keyboard(request_id: int) -> InlineKeyboardMarkup:
-    return InlineKeyboardMarkup(
-        inline_keyboard=[
-            [
-                InlineKeyboardButton(
-                    text="Перевыпустить",
-                    callback_data=f"vpn_reissue_approve:{request_id}",
-                ),
-                InlineKeyboardButton(
-                    text="Отклонить",
-                    callback_data=f"vpn_reissue_decline:{request_id}",
-                ),
-            ]
-        ]
-    )
 
 
 def vpn_recreate_keyboard(language: str) -> InlineKeyboardMarkup:
@@ -241,15 +211,13 @@ def vpn_recreate_keyboard(language: str) -> InlineKeyboardMarkup:
 
 def vpn_extension_requests_keyboard(
     request_buttons: list[tuple[str, int]],
+    language: str = "ru",
 ) -> InlineKeyboardMarkup:
     return InlineKeyboardMarkup(
         inline_keyboard=[
             [
                 InlineKeyboardButton(
-                    text=(
-                        f"{'Продление' if request_type == 'extension' else 'Перевыпуск'} "
-                        f"#{request_id}"
-                    ),
+                    text=text(language, "admin_extension_request_button", request_id=request_id),
                     callback_data=(
                         f"vpn_open_request:{request_type}:{request_id}"
                     ),

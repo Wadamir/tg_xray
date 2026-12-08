@@ -296,41 +296,8 @@ class VPNExtensionServiceTests(unittest.IsolatedAsyncioTestCase):
         status = await service.get_user_vpn_status(123)
 
         self.assertEqual(status.kind, "active")
-        self.assertEqual(status.reply_action, "reissue")
+        self.assertIsNone(status.reply_action)
         self.assertEqual(status.live_payload, "vmess://test")
-
-    async def test_stale_pending_reissue_allows_reissue_for_new_registration(self):
-        live_expiry_ms = int(
-            (self.now + timedelta(hours=48)).timestamp() * 1000
-        )
-        self.xui.get_client_state = AsyncMock(
-            return_value={
-                "id": "client-2",
-                "enable": True,
-                "expiryTime": live_expiry_ms,
-                "email": "client-2",
-            }
-        )
-        self.xui.get_client_links = AsyncMock(return_value=["vmess://test"])
-        self.repo.registration["id"] = 11
-        self.repo.registration["xui_client_id"] = "client-2"
-        self.repo.reissue_request = {
-            "id": 20,
-            "status": "pending",
-            "vpn_registration_id": 10,
-            "xui_client_id": "client-1",
-        }
-        service = VPNExtensionService(
-            self.repo,
-            self.xui,
-            allowed_hours=(24, 168),
-            clock=lambda: self.now,
-        )
-
-        status = await service.get_user_vpn_status(123)
-
-        self.assertEqual(status.kind, "active")
-        self.assertEqual(status.reply_action, "reissue")
 
     async def test_approve_rejects_second_processing(self):
         live_expiry_ms = int(

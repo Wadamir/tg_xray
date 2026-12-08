@@ -13,7 +13,6 @@ from bot.admin.access import is_privileged_id
 from bot.i18n import text
 from bot.keyboards.main import (
     vpn_extension_admin_keyboard,
-    vpn_reissue_admin_keyboard,
 )
 from bot.repositories.user_repository import UserRepository
 from bot.services.vpn_extension_service import (
@@ -237,14 +236,12 @@ async def handle_vpn_open_request(
         await callback.answer(text("ru", "invalid_command"), show_alert=True)
         return
 
-    if request_type == "reissue":
-        request = user_repository.get_reissue_request(request_id)
-        notification_key = "vpn_reissue_notification"
-        admin_keyboard = vpn_reissue_admin_keyboard(request_id)
-    else:
-        request = user_repository.get_extension_request(request_id)
-        notification_key = "vpn_extension_notification"
-        admin_keyboard = vpn_extension_admin_keyboard(request_id)
+    if request_type != "extension":
+        await callback.answer(text("ru", "invalid_command"), show_alert=True)
+        return
+    request = user_repository.get_extension_request(request_id)
+    notification_key = "vpn_extension_notification"
+    admin_keyboard = vpn_extension_admin_keyboard(request_id)
     if request is None or request["status"] != "pending":
         await callback.answer(text("ru", "vpn_extension_failed"), show_alert=True)
         return
@@ -392,7 +389,7 @@ async def handle_vpn_extension_decline(
     )
 
 
-@router.callback_query(F.data.startswith("vpn_reissue_approve:"))
+@router.callback_query(F.data.startswith("disabled_vpn_reissue_approve:"))
 async def handle_vpn_reissue_approve(
     callback: CallbackQuery,
     user_repository: UserRepository,
@@ -709,7 +706,7 @@ async def handle_vpn_reissue_approve(
     )
 
 
-@router.callback_query(F.data.startswith("vpn_reissue_decline:"))
+@router.callback_query(F.data.startswith("disabled_vpn_reissue_decline:"))
 async def handle_vpn_reissue_decline(
     callback: CallbackQuery,
     user_repository: UserRepository,

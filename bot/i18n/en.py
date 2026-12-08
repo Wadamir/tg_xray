@@ -122,24 +122,6 @@ MESSAGES = {
         "Expires at: {expires_at}"
     ),
     "vpn_request_extension": "Request extension",
-    "vpn_request_reissue": "Request reissue",
-    "vpn_reissue_requested": "Reissue request sent.",
-    "vpn_reissue_pending": "A reissue request has already been sent.",
-    "vpn_reissue_notification": (
-        "QR code reissue request\n"
-        "User: {name} (ID: <code>{telegram_id}</code>)\n"
-        "Username: {username}\n"
-        "Current QR code remaining: {remaining}\n"
-        "Request sent: {requested_at}"
-    ),
-    "vpn_reissue_approved": "Your QR code has been reissued.\nNew expiry time: {expires_at}",
-    "vpn_reissue_admin_approved": "QR code reissued for {name} (TG: <code>{telegram_id}</code>).",
-    "vpn_reissue_declined": "Your QR code reissue request was declined.",
-    "vpn_reissue_admin_reissued_alert": "QR code reissued",
-    "vpn_reissue_old_key_disabled": "\n⚠️ The old key ({old_email}) was not deleted but was disabled in the panel. Please verify it.",
-    "vpn_reissue_old_key_manual": "\n⚠️ The old key ({old_email}) could neither be deleted nor disabled; remove it from the panel manually.",
-    "vpn_reissue_declined_alert": "Reissue declined",
-    "vpn_reissue_failed": "Could not recreate the QR code. Please try again later.",
     "vpn_extension_sent": "Extension request was sent: {requested_at}",
     "vpn_extension_requested": "Extension request sent.",
     "vpn_extension_notification": (
@@ -180,8 +162,12 @@ MESSAGES = {
     ),
     "admin_users_empty": "No registered users.",
     "admin_users_title": "Registered users: {count}",
-    "admin_extension_requests": "Extension / reissue requests",
-    "admin_extension_requests_empty": "There are no pending extension or reissue requests.",
+    "admin_extension_requests": "Extension requests",
+    "admin_extension_requests_empty": "There are no pending extension requests.",
+    "admin_pending_request_row": "{emoji} #{request_id} | TG: <code>{telegram_id}</code> | {name} | sent: {requested_at} | remaining: {remaining}",
+    "admin_add_hours": "Add {hours} h",
+    "admin_decline": "Decline",
+    "admin_extension_request_button": "Extension #{request_id}",
     "admin_vpn_expired": "expired",
     "admin_vpn_lookup_failed": "could not retrieve",
     "admin_vpn_remaining": "{days}d {hours}h {minutes}m remaining",
@@ -250,6 +236,7 @@ MESSAGES = {
     "stats_donor_line": "{name}: {count} donation(s), {stars} Stars",
     "stats_donors_all_title": "All donors:",
     "stats_donors_today_title": "Today:",
+    "stats_donors_recent_title": "Recent donations:",
     "stats_expiring_empty": "No QR codes expire in the next 24 hours.",
     "stats_expiring_line": "• {name}: until {expires_at}",
     "stats_3xui_moderator": (

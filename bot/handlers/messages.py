@@ -26,7 +26,6 @@ from bot.keyboards.main import (
     moderator_user_keyboard,
     vpn_extension_keyboard,
     vpn_recreate_keyboard,
-    vpn_reissue_keyboard,
     vpn_extension_requests_keyboard,
 )
 from bot.moderator.commands import (
@@ -285,8 +284,6 @@ async def handle_text_menu(
                 reply_markup = None
                 if status.reply_action == "extension":
                     reply_markup = vpn_extension_keyboard(language)
-                elif status.reply_action == "reissue":
-                    reply_markup = vpn_reissue_keyboard(language)
 
                 if remaining_seconds >= 365 * 86400:
                     caption = text(language, "vpn_status_long")
@@ -371,7 +368,7 @@ async def handle_text_menu(
         )
         await message.answer(
             report,
-            reply_markup=vpn_extension_requests_keyboard(request_buttons),
+            reply_markup=vpn_extension_requests_keyboard(request_buttons, language),
         )
         return
 

@@ -119,24 +119,6 @@ MESSAGES = {
         "Ваҡыты бөтөү: {expires_at}"
     ),
     "vpn_request_extension": "Оҙайтма һорарға",
-    "vpn_request_reissue": "Яңынан сығарыуҙы һорарға",
-    "vpn_reissue_requested": "Яңынан сығарыу һоратыуы ебәрелде.",
-    "vpn_reissue_pending": "Яңынан сығарыу һоратыуы ебәрелгән.",
-    "vpn_reissue_notification": (
-        "QR-кодты яңынан сығарыу һоратыуы\n"
-        "Ҡулланыусы: {name} (ID: <code>{telegram_id}</code>)\n"
-        "Username: {username}\n"
-        "Хәҙерге QR-кодҡа ҡалған: {remaining}\n"
-        "Һоратыу ебәрелде: {requested_at}"
-    ),
-    "vpn_reissue_approved": "QR-код яңынан сығарылды.\nЯңы тамамланыу ваҡыты: {expires_at}",
-    "vpn_reissue_admin_approved": "QR-код {name} өсөн яңынан сығарылды (TG: <code>{telegram_id}</code>).",
-    "vpn_reissue_declined": "QR-кодты яңынан сығарыу һоратыуы кире ҡағылды.",
-    "vpn_reissue_admin_reissued_alert": "QR-код яңынан сығарылды",
-    "vpn_reissue_old_key_disabled": "\n⚠️ Иҫке ключ ({old_email}) юйылманы, әммә панелде һүндерелде. Панелде тикшерегеҙ.",
-    "vpn_reissue_old_key_manual": "\n⚠️ Иҫке ключты ({old_email}) юйып та, һүндереп тә алмаҫбыҙ — уны панелде ҡулдан юйығыҙ.",
-    "vpn_reissue_declined_alert": "Яңынан сығарыу кире ҡағылды",
-    "vpn_reissue_failed": "QR-кодты яңынан сығарып булманы, һуңыраҡ тағы ҡабатлап ҡарағыҙ.",
     "vpn_extension_sent": "Оҙайтыуға һоратыу ебәрелде: {requested_at}",
     "vpn_extension_requested": "Оҙайтыуға һоратыу ебәрелде.",
     "vpn_extension_notification": (
@@ -177,8 +159,12 @@ MESSAGES = {
     ),
     "admin_users_empty": "Теркәлгән ҡулланыусылар юҡ.",
     "admin_users_title": "Теркәлгән ҡулланыусылар: {count}",
-    "admin_extension_requests": "Оҙайтыу / яңынан сығарыу һоратыуҙары",
-    "admin_extension_requests_empty": "Сиҙелмәгән оҙайтыу һәм яңынан сығарыу һоратыуҙары юҡ.",
+    "admin_extension_requests": "Оҙайтыу һоратыуҙары",
+    "admin_extension_requests_empty": "Сиҙелмәгән оҙайтыу һоратыуҙары юҡ.",
+    "admin_pending_request_row": "{emoji} #{request_id} | TG: <code>{telegram_id}</code> | {name} | ебәрелде: {requested_at} | ҡалған: {remaining}",
+    "admin_add_hours": "{hours} сәғ. өҫтәү",
+    "admin_decline": "Кире кағыу",
+    "admin_extension_request_button": "Оҙайтыу #{request_id}",
     "admin_vpn_expired": "ваҡыты бөткән",
     "admin_vpn_lookup_failed": "алыу мөмкин түгел",
     "admin_vpn_remaining": "тағы {days} көн {hours} сәғәт {minutes} минут",
@@ -247,6 +233,7 @@ MESSAGES = {
     "stats_donor_line": "{name}: {count} донат, {stars} Stars",
     "stats_donors_all_title": "Барлыҡ донаторҙар:",
     "stats_donors_today_title": "Бөгөн:",
+    "stats_donors_recent_title": "Һуңғы ярҙамдар:",
     "stats_expiring_empty": "Яраҡлығы киләһе 24 сәғәттә бөтөүсе QR-код юҡ.",
     "stats_expiring_line": "• {name}: {expires_at} тиклем",
     "stats_3xui_moderator": (

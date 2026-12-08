@@ -547,6 +547,9 @@ class UserRepository:
         return [dict(row) for row in rows]
 
     def pending_extension_and_reissue_requests(self) -> list[dict]:
+        return self.pending_extension_requests()
+
+    def pending_extension_requests(self) -> list[dict]:
         with self.database._connect() as connection:
             extension_rows = connection.execute(
                 """
@@ -563,30 +566,11 @@ class UserRepository:
                 WHERE er.status = 'pending'
                 """
             ).fetchall()
-            reissue_rows = connection.execute(
-                """
-                SELECT
-                    rr.id,
-                    rr.telegram_id,
-                    rr.requested_at,
-                    rr.xui_client_id,
-                    u.first_name,
-                    u.last_name,
-                    u.username
-                FROM vpn_reissue_requests rr
-                JOIN users u ON u.telegram_id = rr.telegram_id
-                WHERE rr.status = 'pending'
-                """
-            ).fetchall()
 
         combined = []
         for row in extension_rows:
             item = dict(row)
             item["request_type"] = "extension"
-            combined.append(item)
-        for row in reissue_rows:
-            item = dict(row)
-            item["request_type"] = "reissue"
             combined.append(item)
 
         combined.sort(
