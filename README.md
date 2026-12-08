@@ -231,6 +231,7 @@ The settings module converts `XUI_EXPAND_*` into an `allowed_hours` tuple and
 | `XUI_VERIFY_SSL` | Verify the panel TLS certificate |
 | `XUI_LIMIT_HWID` | Maximum simultaneous HWID/IPs for new clients |
 | `XUI_CLIENTS_CACHE_TTL_SECONDS` | Client-list cache TTL in seconds; default `20`, `0` disables cache |
+| `VPN_RESPONSE_FORMAT` | Delivery format: `qr`, `link`, or `both`; default `qr` |
 
 `XUI_API_TOKEN` is the preferred authentication method. If it is configured and valid, the bot uses it as a Bearer token and does not use `XUI_USERNAME` or `XUI_PASSWORD`.
 

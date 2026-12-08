@@ -23,6 +23,7 @@ from bot.services.xui import XUIService, XUIServiceError
 from bot.config.settings import settings
 from bot.i18n import text
 from bot.utils.telegram_retry import retry_telegram_call
+from bot.utils.vpn_delivery import vpn_link_html
 
 
 router = Router()
@@ -221,28 +222,43 @@ async def handle_register(
         await message.answer(text(language, "vpn_register_error"))
         return
 
-    image = _vpn_qr_image(saved)
-    if image is None:
-        logger.error("QR image could not be generated for Telegram user %s", owner_id)
-        language = user.get("language") or "en"
-        await message.answer(text(language, "vpn_register_error"))
-        return
-
     language = user.get("language") or "en"
-    await retry_telegram_call(
-        lambda: message.answer_photo(
-            photo=image,
-            caption=text(
-                language,
-                "vpn_issued",
-                issued_at=saved["issued_at"],
-                duration_days=settings.vpn_duration_days,
-                expires_at=saved["expires_at"],
-            )
-            + "\n\n"
-            + text(language, "vpn_usage_short"),
-        ),
+    issued_caption = (
+        text(
+            language,
+            "vpn_issued",
+            issued_at=saved["issued_at"],
+            duration_days=settings.vpn_duration_days,
+            expires_at=saved["expires_at"],
+        )
+        + "\n\n"
+        + text(language, "vpn_usage_short")
     )
+    payload = str(saved.get("qr_payload") or "")
+
+    if settings.vpn_response_format in ("qr", "both"):
+        image = _vpn_qr_image(saved)
+        if image is None:
+            logger.error("QR image could not be generated for Telegram user %s", owner_id)
+            await message.answer(text(language, "vpn_register_error"))
+            return
+        await retry_telegram_call(
+            lambda: message.answer_photo(
+                photo=image,
+                caption=issued_caption,
+            ),
+        )
+
+    if settings.vpn_response_format in ("link", "both") and payload:
+        await retry_telegram_call(
+            lambda: message.answer(
+                vpn_link_html(
+                    payload,
+                    collapsed=(settings.vpn_response_format == "both"),
+                    title=text(language, "vpn_link_title"),
+                ),
+            ),
+        )
 
 
 @router.message(Command("help"))

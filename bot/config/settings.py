@@ -69,6 +69,10 @@ class Settings(BaseSettings):
         default=1.0,
         alias="TELEGRAM_LOG_SEND_INTERVAL_SECONDS",
     )
+    vpn_response_format: str = Field(
+        default="qr",
+        alias="VPN_RESPONSE_FORMAT",
+    )
 
     @model_validator(mode="before")
     @classmethod
@@ -286,6 +290,16 @@ class Settings(BaseSettings):
                 "TELEGRAM_LOG_SEND_INTERVAL_SECONDS must be between 0.1 and 60"
             )
         return seconds
+
+    @field_validator("vpn_response_format", mode="before")
+    @classmethod
+    def validate_vpn_response_format(cls, value):
+        normalized = str(value or "qr").strip().lower()
+        if normalized not in ("qr", "link", "both"):
+            raise ValueError(
+                "VPN_RESPONSE_FORMAT must be one of: qr, link, both"
+            )
+        return normalized
 
     @field_validator(
         "donation_1",

@@ -39,6 +39,8 @@ from bot.services.vpn_extension_service import VPNExtensionService
 from bot.services.xui import XUIService
 from bot.utils.telegram_retry import retry_telegram_call
 from bot.utils.time_utils import format_remaining_text
+from bot.utils.vpn_delivery import vpn_link_html
+from bot.config.settings import settings
 from bot.user.commands import (
     AdminMessageStates,
     _ensure_registered,
@@ -279,7 +281,7 @@ async def handle_text_menu(
             image = _vpn_qr_image(
                 status.registration or {},
             )
-            if image is not None and status.expires_at is not None:
+            if status.expires_at is not None:
                 remaining_seconds = status.remaining_seconds
                 reply_markup = None
                 if status.reply_action == "extension":
@@ -321,11 +323,34 @@ async def handle_text_menu(
                         requested_at=status.pending_requested_at,
                     )
 
-                await message.answer_photo(
-                    photo=image,
-                    caption=caption,
-                    reply_markup=reply_markup,
-                )
+                if settings.vpn_response_format in ("qr", "both"):
+                    if image is not None:
+                        await message.answer_photo(
+                            photo=image,
+                            caption=caption,
+                            reply_markup=reply_markup,
+                        )
+
+                if settings.vpn_response_format in ("link", "both"):
+                    payload = status.live_payload or str(
+                        (status.registration or {}).get("qr_payload") or ""
+                    )
+                    if payload:
+                        link_text = vpn_link_html(
+                            payload,
+                            collapsed=(settings.vpn_response_format == "both"),
+                            title=text(language, "vpn_link_title"),
+                        )
+                        if settings.vpn_response_format == "link":
+                            link_text = caption + "\n\n" + link_text
+                        await message.answer(
+                            link_text,
+                            reply_markup=(
+                                reply_markup
+                                if settings.vpn_response_format == "link"
+                                else None
+                            ),
+                        )
                 return
 
         caption = text(language, "vpn_qr_expired")

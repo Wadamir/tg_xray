@@ -24,6 +24,7 @@ from bot.services.vpn_extension_service import (
 )
 from bot.services.xui import XUIService, XUIServiceError
 from bot.utils.time_utils import format_remaining_text
+from bot.utils.vpn_delivery import vpn_link_html
 
 
 async def _revoke_old_reissue_client(
@@ -654,22 +655,46 @@ async def handle_vpn_reissue_approve(
         return
 
     language = owner["language"]
-    image = FSInputFile(saved["qr_image_path"], filename="vpn-qr.png")
-    try:
-        await callback.bot.send_photo(
-            chat_id=request["telegram_id"],
-            photo=image,
-            caption=text(
-                language,
-                "vpn_reissue_approved",
-                expires_at=saved["expires_at"],
-            ),
-        )
-    except Exception:
-        logger.exception(
-            "Could not notify user about approved VPN reissue request_id=%s",
-            request_id,
-        )
+    reissue_caption = text(
+        language,
+        "vpn_reissue_approved",
+        expires_at=saved["expires_at"],
+    )
+
+    if settings.vpn_response_format in ("qr", "both"):
+        image = FSInputFile(saved["qr_image_path"], filename="vpn-qr.png")
+        try:
+            await callback.bot.send_photo(
+                chat_id=request["telegram_id"],
+                photo=image,
+                caption=reissue_caption,
+            )
+        except Exception:
+            logger.exception(
+                "Could not notify user about approved VPN reissue request_id=%s",
+                request_id,
+            )
+
+    if settings.vpn_response_format in ("link", "both"):
+        payload = str(saved.get("qr_payload") or "")
+        if payload:
+            link_text = vpn_link_html(
+                payload,
+                collapsed=(settings.vpn_response_format == "both"),
+                title=text(language, "vpn_link_title"),
+            )
+            if settings.vpn_response_format == "link":
+                link_text = reissue_caption + "\n\n" + link_text
+            try:
+                await callback.bot.send_message(
+                    chat_id=request["telegram_id"],
+                    text=link_text,
+                )
+            except Exception:
+                logger.exception(
+                    "Could not send VPN link to reissue user request_id=%s",
+                    request_id,
+                )
     try:
         await callback.bot.send_message(
             chat_id=callback.from_user.id,
