@@ -392,13 +392,33 @@ async def handle_vpn_format_switch(
         target_format,
         include_extension=(status.reply_action == "extension"),
     )
+    status_caption = ""
+    if status.kind == "active" and status.expires_at is not None:
+        remaining_seconds = status.remaining_seconds
+        if remaining_seconds >= 365 * 86400:
+            status_caption = text(language, "vpn_status_long")
+        else:
+            status_caption = text(
+                language,
+                "vpn_status",
+                expires_at=status.expires_at.strftime("%Y-%m-%d %H:%M:%S UTC"),
+                days=int(remaining_seconds // 86400),
+                hours=int((remaining_seconds % 86400) // 3600),
+                minutes=int((remaining_seconds % 3600) // 60),
+            )
+        status_caption += "\n\n" + text(language, "vpn_help_link")
 
     if target_format == "link":
         if not payload:
             await callback.answer(text(language, "vpn_register_error"), show_alert=True)
             return
         await callback.message.answer(
-            vpn_link_html(
+            (
+                status_caption + "\n\n"
+                if status_caption
+                else ""
+            )
+            + vpn_link_html(
                 payload,
                 title=text(language, "vpn_link_title"),
             ),
@@ -411,6 +431,7 @@ async def handle_vpn_format_switch(
             return
         await callback.message.answer_photo(
             photo=FSInputFile(qr_image_path, filename="vpn-qr.png"),
+            caption=status_caption or None,
             reply_markup=reply_markup,
         )
 

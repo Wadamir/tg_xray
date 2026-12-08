@@ -344,7 +344,9 @@ async def handle_text_menu(
                     )
                     if payload:
                         await message.answer(
-                            vpn_link_html(
+                            caption
+                            + "\n\n"
+                            + vpn_link_html(
                                 payload,
                                 title=text(language, "vpn_link_title"),
                             ),

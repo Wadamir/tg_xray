@@ -254,7 +254,9 @@ async def handle_register(
     if settings.vpn_response_format == "link" and payload:
         await retry_telegram_call(
             lambda: message.answer(
-                vpn_link_html(
+                issued_caption
+                + "\n\n"
+                + vpn_link_html(
                     payload,
                     title=text(language, "vpn_link_title"),
                 ),
