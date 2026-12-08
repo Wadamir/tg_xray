@@ -594,21 +594,27 @@ async def handle_vpn_reissue_approve(
             )
             return
 
+        handled_at = now.strftime("%Y-%m-%d %H:%M:%S UTC")
         try:
-            saved = user_repository.replace_vpn_registration(
-                old_registration_id=registration["id"],
-                telegram_id=request["telegram_id"],
-                xui_inbound_id=new_registration["xui_inbound_id"],
-                xui_client_id=new_registration["xui_client_id"],
-                qr_payload=new_registration["qr_payload"],
-                qr_image_path=new_registration["qr_image_path"],
-                issued_at=issued_at,
-                expires_at=new_registration["expires_at"],
+            saved = (
+                user_repository.replace_vpn_registration_and_approve_reissue(
+                    reissue_request_id=request_id,
+                    handled_by=callback.from_user.id,
+                    handled_at=handled_at,
+                    old_registration_id=registration["id"],
+                    telegram_id=request["telegram_id"],
+                    xui_inbound_id=new_registration["xui_inbound_id"],
+                    xui_client_id=new_registration["xui_client_id"],
+                    qr_payload=new_registration["qr_payload"],
+                    qr_image_path=new_registration["qr_image_path"],
+                    issued_at=issued_at,
+                    expires_at=new_registration["expires_at"],
+                )
             )
         except sqlite3.Error:
             logger.exception(
-                "Could not replace reissued VPN registration; removing new "
-                "3X-UI client: request_id=%s",
+                "Could not atomically replace reissued VPN registration and "
+                "approve request; removing new 3X-UI client: request_id=%s",
                 request_id,
             )
             try:
@@ -631,21 +637,6 @@ async def handle_vpn_reissue_approve(
                 text("ru", "vpn_reissue_failed"),
                 show_alert=True,
             )
-            return
-        handled_at = now.strftime("%Y-%m-%d %H:%M:%S UTC")
-        if user_repository.handle_reissue_request(
-            request_id,
-            callback.from_user.id,
-            handled_at,
-            "approved",
-        ) is None:
-            user_repository.release_reissue_request(request_id)
-            await _notify_reissue_failure(
-                callback.bot,
-                request["telegram_id"],
-                owner["language"],
-            )
-            await callback.answer(text("ru", "vpn_reissue_failed"), show_alert=True)
             return
     except (
         XUIServiceError,

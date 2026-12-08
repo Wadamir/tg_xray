@@ -191,6 +191,83 @@ class UserRepository:
             ).fetchone()
         return dict(row)
 
+    def replace_vpn_registration_and_approve_reissue(
+        self,
+        reissue_request_id: int,
+        handled_by: int,
+        handled_at: str,
+        old_registration_id: int,
+        telegram_id: int,
+        xui_inbound_id: int,
+        xui_client_id: str,
+        qr_payload: str,
+        qr_image_path: str,
+        issued_at: str,
+        expires_at: str,
+    ) -> dict:
+        with self.database._connect() as connection:
+            cursor = connection.execute(
+                """
+                INSERT INTO vpn_registrations (
+                    telegram_id,
+                    xui_inbound_id,
+                    xui_client_id,
+                    qr_payload,
+                    qr_image_path,
+                    issued_at,
+                    expires_at
+                ) VALUES (?, ?, ?, ?, ?, ?, ?)
+                """,
+                (
+                    telegram_id,
+                    xui_inbound_id,
+                    xui_client_id,
+                    qr_payload,
+                    qr_image_path,
+                    issued_at,
+                    expires_at,
+                ),
+            )
+            new_registration_id = cursor.lastrowid
+
+            old_update = connection.execute(
+                """
+                UPDATE vpn_registrations
+                SET deleted_from_xui = 1
+                WHERE id = ?
+                """,
+                (old_registration_id,),
+            )
+            if old_update.rowcount != 1:
+                raise sqlite3.IntegrityError(
+                    "Old VPN registration could not be marked deleted"
+                )
+
+            request_update = connection.execute(
+                """
+                UPDATE vpn_reissue_requests
+                SET status = 'approved',
+                    handled_at = ?,
+                    handled_by = ?
+                WHERE id = ? AND status = 'processing'
+                """,
+                (
+                    handled_at,
+                    handled_by,
+                    reissue_request_id,
+                ),
+            )
+            if request_update.rowcount != 1:
+                raise sqlite3.IntegrityError(
+                    "Reissue request could not be marked approved"
+                )
+
+            row = connection.execute(
+                "SELECT * FROM vpn_registrations WHERE id = ?",
+                (new_registration_id,),
+            ).fetchone()
+        return dict(row)
+
     def record_visit(
         self,
         telegram_id: int,

@@ -15,6 +15,63 @@ from bot.services.xui import XUIServiceError
 
 
 class ReissueRequestStateTests(unittest.TestCase):
+    def test_replace_registration_and_approve_reissue_is_atomic(self):
+        with tempfile.TemporaryDirectory() as directory:
+            database = Database(str(Path(directory) / "bot.sqlite3"))
+            database.initialize()
+            repository = UserRepository(database)
+
+            repository.ensure_user_exists(
+                telegram_id=123,
+                first_name="Test",
+                last_name="User",
+                username="test",
+                language_code="ru",
+                registered_at="2026-12-05 15:00:00 UTC",
+            )
+            old = repository.save_vpn_registration(
+                telegram_id=123,
+                xui_inbound_id=1,
+                xui_client_id="old-client",
+                qr_payload="vmess://old",
+                qr_image_path="/tmp/old.png",
+                issued_at="2026-12-05 15:00:00 UTC",
+                expires_at="2026-12-12 15:00:00 UTC",
+            )
+            request = repository.create_reissue_request(
+                telegram_id=123,
+                vpn_registration_id=old["id"],
+                xui_client_id="old-client",
+                requested_at="2026-12-05 15:30:00 UTC",
+            )
+            self.assertIsNotNone(request)
+            assert request is not None
+            self.assertIsNotNone(repository.claim_reissue_request(request["id"]))
+
+            replacement = (
+                repository.replace_vpn_registration_and_approve_reissue(
+                    reissue_request_id=request["id"],
+                    handled_by=777,
+                    handled_at="2026-12-05 15:31:00 UTC",
+                    old_registration_id=old["id"],
+                    telegram_id=123,
+                    xui_inbound_id=1,
+                    xui_client_id="new-client",
+                    qr_payload="vmess://new",
+                    qr_image_path="/tmp/new.png",
+                    issued_at="2026-12-05 15:31:00 UTC",
+                    expires_at="2026-12-12 15:00:00 UTC",
+                )
+            )
+
+            old_after = repository.get_vpn_registration(old["id"])
+            latest = repository.latest_vpn_registration(123)
+            completed = repository.get_reissue_request(request["id"])
+            self.assertEqual(old_after["deleted_from_xui"], 1)
+            self.assertEqual(latest["id"], replacement["id"])
+            self.assertEqual(completed["status"], "approved")
+            self.assertEqual(completed["handled_by"], 777)
+
     def test_replace_registration_is_atomic_for_reissue(self):
         with tempfile.TemporaryDirectory() as directory:
             database = Database(str(Path(directory) / "bot.sqlite3"))
