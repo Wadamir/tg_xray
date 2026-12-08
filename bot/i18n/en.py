@@ -69,7 +69,8 @@ MESSAGES = {
         "3. Choose an import method:\n"
         "   • <b>Scan QR code:</b> allow camera access and scan the QR image in Telegram. "
         "If you use one phone, save the QR image and select <b>Import from photo</b>.\n"
-        "   • <b>From clipboard:</b> copy the <code>vless://</code> link and use <b>Import from clipboard</b>.\n"
+        "   • <b>From clipboard:</b> tap the link block in the bot chat to copy the <code>vless://</code> "
+        "configuration to the clipboard, then use <b>Import from clipboard</b>.\n"
         "4. Select the newly added profile. You may rename it, for example <i>My VPN</i>.\n\n"
         "━━━━━━━━━━━━━━━━\n\n"
         "🚀 <b>Step 4. Connect</b>\n\n"
@@ -115,6 +116,7 @@ MESSAGES = {
     ),
     "vpn_usage_short": "Open a compatible VPN app (Streisand is recommended), import this QR code or configuration, select the new profile, and press Connect.\n\nFor more information about using VPN, read the “Help” section: /help",
     "vpn_help_link": "For information about using VPN, read the “Help” section: /help",
+    "vpn_link_copy_hint": "Tap the link to copy it to the clipboard.",
     "vpn_link_title": "VPN configuration link",
     "vpn_get_as_link": "Get as link",
     "vpn_get_as_qr": "Get as QR code",

@@ -687,7 +687,13 @@ async def handle_vpn_reissue_approve(
             try:
                 await callback.bot.send_message(
                     chat_id=request["telegram_id"],
-                    text=reissue_caption + "\n\n" + link_text,
+                    text=(
+                        reissue_caption
+                        + "\n\n"
+                        + text(language, "vpn_link_copy_hint")
+                        + "\n\n"
+                        + link_text
+                    ),
                     reply_markup=vpn_delivery_keyboard(language, "link"),
                 )
             except Exception:

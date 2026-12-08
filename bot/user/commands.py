@@ -256,6 +256,8 @@ async def handle_register(
             lambda: message.answer(
                 issued_caption
                 + "\n\n"
+                + text(language, "vpn_link_copy_hint")
+                + "\n\n"
                 + vpn_link_html(
                     payload,
                     title=text(language, "vpn_link_title"),

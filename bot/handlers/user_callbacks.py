@@ -406,7 +406,10 @@ async def handle_vpn_format_switch(
                 hours=int((remaining_seconds % 86400) // 3600),
                 minutes=int((remaining_seconds % 3600) // 60),
             )
-        status_caption += "\n\n" + text(language, "vpn_help_link")
+        status_caption += "\n\n"
+        if target_format == "link":
+            status_caption += text(language, "vpn_link_copy_hint") + "\n\n"
+        status_caption += text(language, "vpn_help_link")
 
     if target_format == "link":
         if not payload:

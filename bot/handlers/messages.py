@@ -299,6 +299,8 @@ async def handle_text_menu(
                         hours=int((remaining_seconds % 86400) // 3600),
                         minutes=int((remaining_seconds % 3600) // 60),
                     )
+                if settings.vpn_response_format == "link":
+                    caption += "\n\n" + text(language, "vpn_link_copy_hint")
                 caption += "\n\n" + text(language, "vpn_help_link")
 
                 if status.decline_available_at is not None:
