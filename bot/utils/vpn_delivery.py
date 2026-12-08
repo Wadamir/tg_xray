@@ -5,7 +5,7 @@ def vpn_link_html(
     payload: str,
     *,
     collapsed: bool,
-    title: str = "VPN configuration link",
+    title: str,
 ) -> str:
     escaped_payload = escape(payload, quote=False)
     if collapsed:

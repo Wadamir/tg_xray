@@ -14,6 +14,7 @@ def test_vpn_link_html_collapses_link_for_both_mode():
     result = vpn_link_html(
         "trojan://password@example.com:443",
         collapsed=True,
+        title="VPN configuration link",
     )
 
     assert "<blockquote expandable>" in result
